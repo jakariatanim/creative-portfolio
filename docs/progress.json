@@ -4,7 +4,7 @@
       "status": "approved"
     },
     "1": {
-      "status": "in progress"
+      "status": "approved"
     }
   },
   "tasks": {
@@ -35,6 +35,10 @@
     "1.4": {
       "date": "2026-12-23",
       "evidence": "Created idempotent src/db/seed.ts with fictional Practice/Concept data (9 projects, 4 services with Web Development hidden, 10 skills, 0 fake clients/testimonials, 0 default admin users); ran twice cleanly and verified row counts; lint/typecheck/build PASS"
+    },
+    "1.5": {
+      "date": "2026-12-23",
+      "evidence": "Deployed to Vercel (https://creative-portfolio-tau-mocha.vercel.app) with Turso libSQL; migrated 20 tables and seeded demo data; verified HTTP 200 live page reading Jakaria Tanim and DB counts"
     }
   }
 }
