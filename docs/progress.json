@@ -23,6 +23,10 @@
     "1.1": {
       "date": "2026-12-23",
       "evidence": "Scaffolded Next.js 16.5.3 (App Router, TS, Tailwind, ESLint, src/) in temp dir and merged into root without overwriting AGENTS.md, docs/, scripts/, .agents/, or .gitignore"
+    },
+    "1.2": {
+      "date": "2026-12-23",
+      "evidence": "Updated .gitignore, created safe .env.example, added lint/typecheck (next typegen && tsc --noEmit)/test/build scripts in package.json; lint, typecheck, and build all PASS"
     }
   }
 }
