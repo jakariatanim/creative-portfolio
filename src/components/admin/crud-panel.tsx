@@ -11,7 +11,7 @@ export interface FieldDef {
   required?: boolean;
   options?: { value: string | number; label: string }[];
   defaultValue?: string | number | boolean;
-  uploadFolder?: "portfolio/images" | "portfolio/cv" | "portfolio/logos";
+  uploadFolder?: "creative-portfolio/images" | "creative-portfolio/cv" | "creative-portfolio/logos";
   uploadAccept?: string;
 }
 

@@ -14,7 +14,7 @@ const MAX_IMAGE_BYTES = 8 * 1024 * 1024; // 8 MB
 const MAX_PDF_BYTES = 10 * 1024 * 1024; // 10 MB
 
 const signUploadSchema = z.object({
-  folder: z.enum(["portfolio/images", "portfolio/cv", "portfolio/logos"]).default("portfolio/images"),
+  folder: z.enum(["creative-portfolio/images", "creative-portfolio/cv", "creative-portfolio/logos"]).default("creative-portfolio/images"),
   mimeType: z.string().trim().min(1).max(100),
   fileSize: z.number().int().positive(),
 });

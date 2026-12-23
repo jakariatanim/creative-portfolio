@@ -4,7 +4,7 @@ import { useState, type ChangeEvent } from "react";
 import { Upload } from "lucide-react";
 
 interface UploadButtonProps {
-  folder: "portfolio/images" | "portfolio/cv" | "portfolio/logos";
+  folder: "creative-portfolio/images" | "creative-portfolio/cv" | "creative-portfolio/logos";
   accept?: string;
   label?: string;
   onUploaded: (url: string) => void;

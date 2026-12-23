@@ -114,7 +114,7 @@ describe("Live Admin API 401 guard (when TEST_BASE_URL is set)", () => {
         "Content-Type": "application/json",
         Origin: baseUrl,
       },
-      body: JSON.stringify({ folder: "portfolio/images", mimeType: "image/png", fileSize: 1000 }),
+      body: JSON.stringify({ folder: "creative-portfolio/images", mimeType: "image/png", fileSize: 1000 }),
     });
     assert.equal(res.status, 401);
   });
