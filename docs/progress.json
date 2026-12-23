@@ -8,6 +8,9 @@
     },
     "2": {
       "status": "approved"
+    },
+    "3": {
+      "status": "in progress"
     }
   },
   "tasks": {
@@ -62,6 +65,30 @@
     "2.5": {
       "date": "2026-12-23",
       "evidence": "Built /privacy, custom not-found.tsx, and error.tsx; lint, typecheck, and build PASS"
+    },
+    "3.1": {
+      "date": "2026-12-23",
+      "evidence": "Added PBKDF2-SHA256 (600k iterations, unique salt, timingSafeEqual), HMAC HttpOnly/SameSite=Lax cookie with session_version in src/lib/auth.ts, and scripts/admin-user.mjs CLI"
+    },
+    "3.2": {
+      "date": "2026-12-23",
+      "evidence": "Built /api/admin/login, logout, me, password with Origin check, DB-backed rate limiting (src/lib/rate-limit.ts), and session_version invalidation"
+    },
+    "3.3": {
+      "date": "2026-12-23",
+      "evidence": "Built all PLAN §5 Admin API routes (settings, hero, sections, reorder, 12 CRUD resources, projects/[id]/media & metrics) guarded by requireAdminApi + Zod + category delete 409 guard"
+    },
+    "3.4": {
+      "date": "2026-12-23",
+      "evidence": "Built /admin/login and /admin CMS UI covering Header/Links, Hero, Sections, Services/Categories, Projects, Skills, Other Content, Settings, Account with confirm-before-delete"
+    },
+    "3.5": {
+      "date": "2026-12-23",
+      "evidence": "Built POST /api/admin/upload/sign for Cloudinary signed direct uploads (SVG blocked, MIME/size validated) + src/components/admin/upload-button.tsx + revalidatePublicSite()"
+    },
+    "3.6": {
+      "date": "2026-12-23",
+      "evidence": "Added tests/auth-and-api.test.mjs; ran live against next start (port 3005) — 5/5 PASS including 401 on all 16 admin GET routes and 403 on missing Origin"
     }
   }
 }
