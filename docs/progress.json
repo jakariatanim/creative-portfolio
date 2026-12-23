@@ -31,6 +31,10 @@
     "1.3": {
       "date": "2026-12-23",
       "evidence": "Added drizzle-orm, @libsql/client, zod, drizzle-kit, tsx; created src/db/schema.ts (all 20 tables from PLAN §5), src/db/index.ts, drizzle.config.ts; generated drizzle/0000_square_hardball.sql and migrated local.db cleanly"
+    },
+    "1.4": {
+      "date": "2026-12-23",
+      "evidence": "Created idempotent src/db/seed.ts with fictional Practice/Concept data (9 projects, 4 services with Web Development hidden, 10 skills, 0 fake clients/testimonials, 0 default admin users); ran twice cleanly and verified row counts; lint/typecheck/build PASS"
     }
   }
 }
