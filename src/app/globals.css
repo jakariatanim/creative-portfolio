@@ -1,26 +1,123 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-display: var(--font-space-grotesk), system-ui, sans-serif;
+  --font-sans: var(--font-inter), system-ui, sans-serif;
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-fg: var(--fg);
+  --color-muted: var(--muted);
+  --color-border: var(--border);
+  --color-accent: var(--accent);
+  --color-accent-fg: var(--accent-fg);
+  --color-accent-soft: var(--accent-soft);
+  --color-badge-bg: var(--badge-bg);
+  --color-badge-fg: var(--badge-fg);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+/* Default theme: Dark (Deep Slate Blue — High-Contrast Bento) */
+:root,
+html[data-theme="dark"] {
+  --bg: #141b24;
+  --surface: #1c2633;
+  --surface-2: #243040;
+  --fg: #f4f7fa;
+  --muted: #a9b6c7;
+  --border: #334155;
+  --accent: #2dd4bf;
+  --accent-fg: #0b1117;
+  --accent-soft: rgba(45, 212, 191, 0.14);
+  --badge-bg: #fde047;
+  --badge-fg: #111111;
+  --bento-shadow: 4px 4px 0 rgba(51, 65, 85, 0.85);
+}
+
+/* Light theme */
+html[data-theme="light"] {
+  --bg: #e6e6de;
+  --surface: #ffffff;
+  --surface-2: #dadad0;
+  --fg: #111111;
+  --muted: #404040;
+  --border: #111111;
+  --accent: #0f766e;
+  --accent-fg: #ffffff;
+  --accent-soft: #ccfbf1;
+  --badge-bg: #fde047;
+  --badge-fg: #111111;
+  --bento-shadow: 4px 4px 0 #111111;
+}
+
+html {
+  scroll-behavior: smooth;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background-color: var(--bg);
+  color: var(--fg);
+  font-family: var(--font-inter), system-ui, sans-serif;
+  line-height: 1.55;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+h1, h2, h3, h4 {
+  font-family: var(--font-space-grotesk), system-ui, sans-serif;
+  letter-spacing: -0.03em;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+.bento-card {
+  background-color: var(--surface);
+  border: 2px solid var(--border);
+  border-radius: 20px;
+  box-shadow: var(--bento-shadow);
+}
+
+.bento-card-sm {
+  background-color: var(--surface);
+  border: 2px solid var(--border);
+  border-radius: 16px;
+  box-shadow: var(--bento-shadow);
+}
+
+.bento-btn-primary {
+  background-color: var(--accent);
+  color: var(--accent-fg);
+  border: 2px solid var(--accent);
+  border-radius: 10px;
+  font-weight: 600;
+  transition: transform 0.15s ease, opacity 0.15s ease;
+}
+
+.bento-btn-primary:hover {
+  transform: translateY(-1px);
+  opacity: 0.94;
+}
+
+.bento-btn-secondary {
+  background-color: var(--surface);
+  color: var(--fg);
+  border: 2px solid var(--border);
+  border-radius: 10px;
+  font-weight: 600;
+  transition: transform 0.15s ease, background-color 0.15s ease;
+}
+
+.bento-btn-secondary:hover {
+  transform: translateY(-1px);
+  background-color: var(--surface-2);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

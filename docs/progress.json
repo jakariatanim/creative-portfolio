@@ -5,6 +5,9 @@
     },
     "1": {
       "status": "approved"
+    },
+    "2": {
+      "status": "in progress"
     }
   },
   "tasks": {
@@ -39,6 +42,26 @@
     "1.5": {
       "date": "2026-12-23",
       "evidence": "Deployed to Vercel (https://creative-portfolio-tau-mocha.vercel.app) with Turso libSQL; migrated 20 tables and seeded demo data; verified HTTP 200 live page reading Jakaria Tanim and DB counts"
+    },
+    "2.1": {
+      "date": "2026-12-23",
+      "evidence": "Built High-Contrast Bento Deep Slate (#141b24 default) / Light (#e6e6de) layout, Space Grotesk + Inter fonts, useSyncExternalStore theme toggle, DB-driven header (mobile menu) and footer"
+    },
+    "2.2": {
+      "date": "2026-12-23",
+      "evidence": "Built home page in PLAN §3 order reading from Drizzle/libSQL with empty/hidden sections (client_logos, testimonials) automatically omitted"
+    },
+    "2.3": {
+      "date": "2026-12-23",
+      "evidence": "Built PortfolioSection with All/Video Editing/Graphic Design/Meta Marketing filters, live search, and Practice/Concept badges"
+    },
+    "2.4": {
+      "date": "2026-12-23",
+      "evidence": "Built /work/[slug] case studies (Problem/Solution/Result, metrics, before/after, gallery modal, YouTube 16:9 & 9:16 facade)"
+    },
+    "2.5": {
+      "date": "2026-12-23",
+      "evidence": "Built /privacy, custom not-found.tsx, and error.tsx; lint, typecheck, and build PASS"
     }
   }
 }
