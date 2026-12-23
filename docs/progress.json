@@ -1,0 +1,21 @@
+{
+  "phases": {
+    "0": {
+      "status": "approved"
+    }
+  },
+  "tasks": {
+    "0.1": {
+      "date": "2026-12-23",
+      "evidence": "Created docs/design/portfolio_design_previews.html with 4 responsive Light/Dark demos (Executive Clean, Modern Dark Studio, Warm Editorial, High-Contrast Bento) using labelled placeholder content"
+    },
+    "0.2": {
+      "date": "2026-12-23",
+      "evidence": "Selected High-Contrast Bento (Demo #4, Deep Slate #141b24 default, Light #e6e6de); updated docs/design/portfolio_design_previews.html and docs/DECISIONS.md with full tokens"
+    },
+    "0.3": {
+      "date": "2026-12-23",
+      "evidence": "Populated docs/content.md for Jakaria Tanim with bio, 3 services, tools, 9 Practice/Concept demo projects (3 per category), demo education/certificates/contacts, all editable in /admin"
+    }
+  }
+}

@@ -1,0 +1,936 @@
+<!DOCTYPE html>
+<html lang="en" data-demo="bento" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Portfolio Design Previews — 4 Directions</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    /* Base reset & accessibility */
+    *, *::before, *::after { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      font-family: var(--font-body);
+      background: var(--bg);
+      color: var(--fg);
+      line-height: 1.55;
+      transition: background 0.25s ease, color 0.25s ease;
+    }
+    a { color: inherit; }
+    button { font-family: inherit; cursor: pointer; }
+    :focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 3px;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+
+    /* ============================================
+       DEMO 1: Executive Clean (Light & Dark)
+    ============================================ */
+    [data-demo="executive"][data-theme="light"] {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --surface-2: #f1f5f9;
+      --fg: #0f172a;
+      --muted: #475569;
+      --border: #e2e8f0;
+      --accent: #1d4ed8;
+      --accent-fg: #ffffff;
+      --accent-soft: #eff6ff;
+      --badge-bg: #ecfdf5;
+      --badge-fg: #047857;
+      --radius: 10px;
+      --radius-lg: 14px;
+      --shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
+      --font-display: "Plus Jakarta Sans", system-ui, sans-serif;
+      --font-body: "Inter", system-ui, sans-serif;
+      --heading-tracking: -0.025em;
+      --btn-radius: 8px;
+      --card-border-w: 1px;
+    }
+    [data-demo="executive"][data-theme="dark"] {
+      --bg: #0b1120;
+      --surface: #111827;
+      --surface-2: #1e293b;
+      --fg: #f8fafc;
+      --muted: #94a3b8;
+      --border: #1e293b;
+      --accent: #60a5fa;
+      --accent-fg: #0b1120;
+      --accent-soft: rgba(96, 165, 250, 0.14);
+      --badge-bg: rgba(16, 185, 129, 0.15);
+      --badge-fg: #6ee7b7;
+      --radius: 10px;
+      --radius-lg: 14px;
+      --shadow: 0 4px 20px rgba(0, 0, 0, 0.25);
+      --font-display: "Plus Jakarta Sans", system-ui, sans-serif;
+      --font-body: "Inter", system-ui, sans-serif;
+      --heading-tracking: -0.025em;
+      --btn-radius: 8px;
+      --card-border-w: 1px;
+    }
+
+    /* ============================================
+       DEMO 2: Modern Dark Studio (Light & Dark)
+    ============================================ */
+    [data-demo="studio"][data-theme="dark"] {
+      --bg: #09090b;
+      --surface: #121215;
+      --surface-2: #1c1c21;
+      --fg: #fafafa;
+      --muted: #a1a1aa;
+      --border: #27272a;
+      --accent: #f59e0b;
+      --accent-fg: #09090b;
+      --accent-soft: rgba(245, 158, 11, 0.14);
+      --badge-bg: rgba(245, 158, 11, 0.14);
+      --badge-fg: #fbbf24;
+      --radius: 12px;
+      --radius-lg: 20px;
+      --shadow: 0 8px 32px rgba(0, 0, 0, 0.45);
+      --font-display: "Space Grotesk", system-ui, sans-serif;
+      --font-body: "Inter", system-ui, sans-serif;
+      --heading-tracking: -0.03em;
+      --btn-radius: 999px;
+      --card-border-w: 1px;
+    }
+    [data-demo="studio"][data-theme="light"] {
+      --bg: #f4f4f5;
+      --surface: #ffffff;
+      --surface-2: #e4e4e7;
+      --fg: #09090b;
+      --muted: #52525b;
+      --border: #d4d4d8;
+      --accent: #b45309;
+      --accent-fg: #ffffff;
+      --accent-soft: #fef3c7;
+      --badge-bg: #fef3c7;
+      --badge-fg: #92400e;
+      --radius: 12px;
+      --radius-lg: 20px;
+      --shadow: 0 4px 16px rgba(9, 9, 11, 0.08);
+      --font-display: "Space Grotesk", system-ui, sans-serif;
+      --font-body: "Inter", system-ui, sans-serif;
+      --heading-tracking: -0.03em;
+      --btn-radius: 999px;
+      --card-border-w: 1px;
+    }
+
+    /* ============================================
+       DEMO 3: Warm Editorial (Light & Dark)
+    ============================================ */
+    [data-demo="editorial"][data-theme="light"] {
+      --bg: #f6f1ea;
+      --surface: #fdfaf5;
+      --surface-2: #ece4d8;
+      --fg: #1f1a17;
+      --muted: #5c5149;
+      --border: #ddd3c5;
+      --accent: #9a3412;
+      --accent-fg: #fdfaf5;
+      --accent-soft: #f5e6df;
+      --badge-bg: #e7ede5;
+      --badge-fg: #2f5233;
+      --radius: 4px;
+      --radius-lg: 6px;
+      --shadow: none;
+      --font-display: "Instrument Serif", Georgia, serif;
+      --font-body: "Inter", system-ui, sans-serif;
+      --heading-tracking: -0.01em;
+      --btn-radius: 4px;
+      --card-border-w: 1px;
+    }
+    [data-demo="editorial"][data-theme="dark"] {
+      --bg: #171412;
+      --surface: #211c19;
+      --surface-2: #2c2521;
+      --fg: #f3ece2;
+      --muted: #b8aba0;
+      --border: #3a312c;
+      --accent: #ea580c;
+      --accent-fg: #171412;
+      --accent-soft: rgba(234, 88, 12, 0.16);
+      --badge-bg: rgba(134, 189, 138, 0.16);
+      --badge-fg: #a7d7ab;
+      --radius: 4px;
+      --radius-lg: 6px;
+      --shadow: none;
+      --font-display: "Instrument Serif", Georgia, serif;
+      --font-body: "Inter", system-ui, sans-serif;
+      --heading-tracking: -0.01em;
+      --btn-radius: 4px;
+      --card-border-w: 1px;
+    }
+
+    /* ============================================
+       DEMO 4: High-Contrast Bento (Light & Dark)
+    ============================================ */
+    [data-demo="bento"][data-theme="light"] {
+      --bg: #e6e6de;
+      --surface: #ffffff;
+      --surface-2: #dadad0;
+      --fg: #111111;
+      --muted: #404040;
+      --border: #111111;
+      --accent: #0f766e;
+      --accent-fg: #ffffff;
+      --accent-soft: #ccfbf1;
+      --badge-bg: #fde047;
+      --badge-fg: #111111;
+      --radius: 16px;
+      --radius-lg: 22px;
+      --shadow: 4px 4px 0 #111111;
+      --font-display: "Space Grotesk", system-ui, sans-serif;
+      --font-body: "Inter", system-ui, sans-serif;
+      --heading-tracking: -0.03em;
+      --btn-radius: 10px;
+      --card-border-w: 2px;
+    }
+    [data-demo="bento"][data-theme="dark"] {
+      --bg: #141b24;
+      --surface: #1c2633;
+      --surface-2: #243040;
+      --fg: #f4f7fa;
+      --muted: #a9b6c7;
+      --border: #334155;
+      --accent: #2dd4bf;
+      --accent-fg: #0b1117;
+      --accent-soft: rgba(45, 212, 191, 0.16);
+      --badge-bg: #fde047;
+      --badge-fg: #111111;
+      --radius: 16px;
+      --radius-lg: 22px;
+      --shadow: 4px 4px 0 rgba(51, 65, 85, 0.85);
+      --font-display: "Space Grotesk", system-ui, sans-serif;
+      --font-body: "Inter", system-ui, sans-serif;
+      --heading-tracking: -0.03em;
+      --btn-radius: 10px;
+      --card-border-w: 2px;
+    }
+
+    /* Switcher toolbar (fixed top) */
+    .switcher {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: rgba(15, 23, 42, 0.94);
+      backdrop-filter: blur(10px);
+      color: #f8fafc;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+      padding: 10px 16px;
+    }
+    .switcher-inner {
+      max-width: 1200px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .switcher-label {
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: #cbd5e1;
+    }
+    .switcher-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .tab-btn, .theme-btn {
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      background: transparent;
+      color: #e2e8f0;
+      font-size: 13px;
+      font-weight: 500;
+      padding: 6px 12px;
+      border-radius: 999px;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+    .tab-btn[aria-pressed="true"] {
+      background: #f8fafc;
+      color: #0f172a;
+      border-color: #f8fafc;
+    }
+    .theme-btn:hover, .tab-btn:hover { background: rgba(255, 255, 255, 0.12); }
+    .tab-btn[aria-pressed="true"]:hover { background: #e2e8f0; }
+
+    /* Container */
+    .container {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 0 20px;
+    }
+
+    /* Notice banner */
+    .placeholder-note {
+      background: var(--surface-2);
+      color: var(--muted);
+      border-bottom: 1px solid var(--border);
+      font-size: 13px;
+      text-align: center;
+      padding: 8px 16px;
+    }
+
+    /* Site Header */
+    .site-header {
+      padding: 20px 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .header-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .brand {
+      font-family: var(--font-display);
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      text-decoration: none;
+    }
+    .nav {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      flex-wrap: wrap;
+      font-size: 14px;
+      color: var(--muted);
+    }
+    .nav a { text-decoration: none; }
+    .nav a:hover { color: var(--fg); }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      font-size: 14px;
+      font-weight: 600;
+      padding: 11px 18px;
+      border-radius: var(--btn-radius);
+      border: var(--card-border-w) solid transparent;
+      text-decoration: none;
+      transition: transform 0.15s ease, opacity 0.15s ease;
+    }
+    .btn:hover { transform: translateY(-1px); }
+    .btn-primary {
+      background: var(--accent);
+      color: var(--accent-fg);
+    }
+    .btn-secondary {
+      background: var(--surface);
+      color: var(--fg);
+      border-color: var(--border);
+    }
+    .btn-ghost {
+      background: transparent;
+      color: var(--fg);
+      border-color: transparent;
+      padding-left: 8px;
+      padding-right: 8px;
+    }
+    .btn-sm { padding: 8px 14px; font-size: 13px; }
+
+    /* Hero */
+    .hero {
+      padding: 56px 0 48px;
+    }
+    .hero-grid {
+      display: grid;
+      grid-template-columns: 1.2fr 0.8fr;
+      gap: 32px;
+      align-items: center;
+    }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: var(--badge-bg);
+      color: var(--badge-fg);
+      font-size: 12px;
+      font-weight: 600;
+      margin-bottom: 18px;
+    }
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 999px;
+      background: currentColor;
+    }
+    h1 {
+      font-family: var(--font-display);
+      font-size: clamp(2.1rem, 4.6vw, 3.6rem);
+      line-height: 1.08;
+      letter-spacing: var(--heading-tracking);
+      margin: 0 0 16px;
+      font-weight: 700;
+    }
+    [data-demo="editorial"] h1 { font-weight: 400; font-size: clamp(2.6rem, 5.5vw, 4.2rem); }
+    .hero-copy {
+      font-size: 16px;
+      color: var(--muted);
+      max-width: 56ch;
+      margin: 0 0 24px;
+    }
+    .hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+
+    /* Showreel placeholder box */
+    .reel-card {
+      background: var(--surface);
+      border: var(--card-border-w) solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 14px;
+      box-shadow: var(--shadow);
+    }
+    .reel-thumb {
+      aspect-ratio: 16 / 10;
+      border-radius: calc(var(--radius) - 2px);
+      background: linear-gradient(135deg, var(--accent-soft), var(--surface-2));
+      border: 1px dashed var(--border);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 20px;
+      text-align: center;
+    }
+    .play-icon {
+      width: 48px;
+      height: 48px;
+      border-radius: 999px;
+      background: var(--accent);
+      color: var(--accent-fg);
+      display: grid;
+      place-items: center;
+      font-size: 18px;
+      font-weight: 700;
+    }
+    .reel-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 4px 2px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    /* Section */
+    section { padding: 44px 0; }
+    .section-head {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+      margin-bottom: 24px;
+    }
+    h2 {
+      font-family: var(--font-display);
+      font-size: clamp(1.6rem, 3vw, 2.2rem);
+      letter-spacing: var(--heading-tracking);
+      margin: 0;
+      line-height: 1.15;
+    }
+    [data-demo="editorial"] h2 { font-weight: 400; font-size: clamp(2rem, 3.6vw, 2.6rem); }
+    .section-sub {
+      color: var(--muted);
+      font-size: 14px;
+      margin: 6px 0 0;
+    }
+
+    /* Services grid */
+    .services-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+    }
+    [data-demo="bento"] .service-card.lead {
+      grid-column: span 2;
+      background: var(--accent-soft);
+    }
+    .card {
+      background: var(--surface);
+      border: var(--card-border-w) solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 22px;
+      box-shadow: var(--shadow);
+    }
+    .service-tag {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--accent);
+      background: var(--accent-soft);
+      padding: 4px 9px;
+      border-radius: 999px;
+      margin-bottom: 12px;
+    }
+    .card h3 {
+      font-family: var(--font-display);
+      font-size: 20px;
+      margin: 0 0 8px;
+      letter-spacing: -0.015em;
+    }
+    .card p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    /* Portfolio filters */
+    .filters {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .filter-btn {
+      padding: 7px 14px;
+      border-radius: 999px;
+      border: var(--card-border-w) solid var(--border);
+      background: var(--surface);
+      color: var(--fg);
+      font-size: 13px;
+      font-weight: 500;
+    }
+    .filter-btn[aria-pressed="true"] {
+      background: var(--accent);
+      color: var(--accent-fg);
+      border-color: var(--accent);
+    }
+
+    /* Work grid */
+    .work-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 18px;
+    }
+    .work-card {
+      background: var(--surface);
+      border: var(--card-border-w) solid var(--border);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+    }
+    .work-card[hidden] { display: none; }
+    .work-thumb {
+      aspect-ratio: 16 / 10;
+      background: var(--surface-2);
+      border-bottom: 1px solid var(--border);
+      padding: 14px;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .work-body {
+      padding: 16px 18px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      flex: 1;
+    }
+    .pill {
+      display: inline-block;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--fg);
+    }
+    .work-meta {
+      font-size: 12px;
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    /* Token summary panel */
+    .token-panel {
+      margin: 28px 0 48px;
+      background: var(--surface);
+      border: var(--card-border-w) solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 20px 22px;
+      box-shadow: var(--shadow);
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 16px;
+    }
+    .token-title {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+    .token-val {
+      font-size: 14px;
+      font-weight: 600;
+    }
+    .swatches {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      margin-top: 4px;
+    }
+    .swatch {
+      width: 24px;
+      height: 24px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+    }
+
+    /* Footer */
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 28px 0 40px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+    .footer-inner {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    /* Responsive */
+    @media (max-width: 860px) {
+      .hero-grid, .services-grid, .work-grid {
+        grid-template-columns: 1fr;
+      }
+      [data-demo="bento"] .service-card.lead {
+        grid-column: span 1;
+      }
+      .hero { padding: 36px 0 32px; }
+    }
+    @media (max-width: 480px) {
+      .container { padding: 0 16px; }
+      .switcher { padding: 10px 12px; }
+      .tab-btn, .theme-btn { font-size: 12px; padding: 5px 10px; }
+      .hero-actions .btn { width: 100%; }
+    }
+  </style>
+</head>
+<body>
+  <div class="switcher" role="region" aria-label="Design preview controls">
+    <div class="switcher-inner">
+      <span class="switcher-label">Preview Direction</span>
+      <div class="switcher-tabs" role="group" aria-label="Select a design demo">
+        <button class="tab-btn" type="button" data-set-demo="executive" aria-pressed="false">1. Executive Clean</button>
+        <button class="tab-btn" type="button" data-set-demo="studio" aria-pressed="false">2. Modern Dark Studio</button>
+        <button class="tab-btn" type="button" data-set-demo="editorial" aria-pressed="false">3. Warm Editorial</button>
+        <button class="tab-btn" type="button" data-set-demo="bento" aria-pressed="true">4. High-Contrast Bento</button>
+      </div>
+      <button class="theme-btn" type="button" id="themeToggle" aria-pressed="true">Switch to Light</button>
+    </div>
+  </div>
+
+  <div class="placeholder-note">
+    Design preview only — all names, copy, and projects below are clearly labelled <strong>placeholder / Practice &amp; Concept</strong> content.
+  </div>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="#top">[Your Name]</a>
+      <nav class="nav" aria-label="Primary preview navigation">
+        <a href="#services">Services</a>
+        <a href="#work">Work</a>
+        <a href="#tokens">Design Tokens</a>
+        <a class="btn btn-primary btn-sm" href="#tokens">Hire Me</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="top" class="container">
+    <section class="hero">
+      <div class="hero-grid">
+        <div>
+          <span class="badge"><span class="dot" aria-hidden="true"></span> Availability Badge (Editable in /admin)</span>
+          <h1>Video Editing that holds attention — backed by design &amp; Meta ads.</h1>
+          <p class="hero-copy">
+            [Short bio placeholder] 2–3 sentences introducing your freelance focus in Video Editing (lead service), Graphic Design, and Meta Marketing.
+          </p>
+          <div class="hero-actions">
+            <a class="btn btn-primary" href="#work">View Selected Work</a>
+            <a class="btn btn-secondary" href="#tokens">Start a Project</a>
+            <a class="btn btn-ghost" href="#tokens">Download CV ↓</a>
+          </div>
+        </div>
+
+        <div class="reel-card">
+          <div class="reel-thumb">
+            <span class="play-icon" aria-hidden="true">▶</span>
+            <strong>Showreel Placeholder (16:9)</strong>
+            <span style="font-size: 12px; color: var(--muted);">YouTube Unlisted facade — loads on click</span>
+          </div>
+          <div class="reel-meta">
+            <span>Lead Service: Video Editing</span>
+            <span>01:15</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="services">
+      <div class="section-head">
+        <div>
+          <h2>Services</h2>
+          <p class="section-sub">Order and visibility are controlled from <code>/admin</code>.</p>
+        </div>
+      </div>
+      <div class="services-grid">
+        <article class="card service-card lead">
+          <span class="service-tag">Lead Service</span>
+          <h3>Video Editing</h3>
+          <p>Short-form Reels/Shorts (9:16), YouTube long-form (16:9), pacing, captions, color, and sound clean-up.</p>
+        </article>
+        <article class="card service-card">
+          <span class="service-tag">Highlighted</span>
+          <h3>Graphic Design</h3>
+          <p>Thumbnails, ad creatives, carousels, and social branding designed for clarity on mobile feeds.</p>
+        </article>
+        <article class="card service-card">
+          <span class="service-tag">Highlighted</span>
+          <h3>Meta Marketing</h3>
+          <p>Campaign structure, audience testing, creative iteration, and honest performance reporting.</p>
+        </article>
+      </div>
+    </section>
+
+    <section id="work">
+      <div class="section-head">
+        <div>
+          <h2>Selected Work (Placeholder)</h2>
+          <p class="section-sub">Filter preview matches <code>All | Video Editing | Graphic Design | Meta Marketing</code>.</p>
+        </div>
+        <div class="filters" role="group" aria-label="Filter placeholder projects">
+          <button class="filter-btn" type="button" data-filter="all" aria-pressed="true">All</button>
+          <button class="filter-btn" type="button" data-filter="video" aria-pressed="false">Video Editing</button>
+          <button class="filter-btn" type="button" data-filter="design" aria-pressed="false">Graphic Design</button>
+          <button class="filter-btn" type="button" data-filter="meta" aria-pressed="false">Meta Marketing</button>
+        </div>
+      </div>
+
+      <div class="work-grid">
+        <article class="work-card" data-category="video">
+          <div class="work-thumb">
+            <span class="pill">Video Editing</span>
+            <span class="pill">Practice / Concept</span>
+          </div>
+          <div class="work-body">
+            <span class="work-meta">16:9 YouTube Edit</span>
+            <h3>Sample Documentary Cut</h3>
+            <p>Placeholder case study showing hook pacing, sound design, and Problem → Solution → Result layout.</p>
+          </div>
+        </article>
+
+        <article class="work-card" data-category="video">
+          <div class="work-thumb">
+            <span class="pill">Video Editing</span>
+            <span class="pill">Practice / Concept</span>
+          </div>
+          <div class="work-body">
+            <span class="work-meta">9:16 Reels / Shorts</span>
+            <h3>Sample Short-Form Retention Edit</h3>
+            <p>Placeholder vertical video project with synced captions, visual rhythm, and clean mobile framing.</p>
+          </div>
+        </article>
+
+        <article class="work-card" data-category="design">
+          <div class="work-thumb">
+            <span class="pill">Graphic Design</span>
+            <span class="pill">Practice / Concept</span>
+          </div>
+          <div class="work-body">
+            <span class="work-meta">Ad Creative Pack</span>
+            <h3>Sample Carousel &amp; Thumbnail Set</h3>
+            <p>Placeholder gallery item demonstrating hierarchy, mobile legibility, and before/after option.</p>
+          </div>
+        </article>
+
+        <article class="work-card" data-category="meta">
+          <div class="work-thumb">
+            <span class="pill">Meta Marketing</span>
+            <span class="pill">Practice / Concept</span>
+          </div>
+          <div class="work-body">
+            <span class="work-meta">Campaign Blueprint</span>
+            <h3>Sample Funnel &amp; Creative Test</h3>
+            <p>Placeholder marketing breakdown showing duration, test structure, and clearly labelled sample metrics.</p>
+          </div>
+        </article>
+
+        <article class="work-card" data-category="design">
+          <div class="work-thumb">
+            <span class="pill">Graphic Design</span>
+            <span class="pill">Practice / Concept</span>
+          </div>
+          <div class="work-body">
+            <span class="work-meta">Social Identity</span>
+            <h3>Sample Creator Brand Kit</h3>
+            <p>Placeholder visual system covering color rules, cover art, and reusable social templates.</p>
+          </div>
+        </article>
+
+        <article class="work-card" data-category="video">
+          <div class="work-thumb">
+            <span class="pill">Video Editing</span>
+            <span class="pill">Practice / Concept</span>
+          </div>
+          <div class="work-body">
+            <span class="work-meta">Product Promo</span>
+            <h3>Sample 45-Second Launch Cut</h3>
+            <p>Placeholder promo edit built to pair with Meta Ads creative testing and clear calls to action.</p>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <section id="tokens" aria-label="Selected design tokens">
+      <div class="section-head">
+        <div>
+          <h2>Active Design Tokens</h2>
+          <p class="section-sub">These values will be saved to <code>docs/DECISIONS.md</code> once you pick a direction.</p>
+        </div>
+      </div>
+      <div class="token-panel">
+        <div>
+          <div class="token-title">Direction</div>
+          <div class="token-val" id="tokName">High-Contrast Bento (Deep Slate)</div>
+        </div>
+        <div>
+          <div class="token-title">Fonts</div>
+          <div class="token-val" id="tokFonts">Space Grotesk + Inter</div>
+        </div>
+        <div>
+          <div class="token-title">Corner &amp; Border</div>
+          <div class="token-val" id="tokShape">16–22px radius, 2px border + hard shadow</div>
+        </div>
+        <div>
+          <div class="token-title">Palette Swatches</div>
+          <div class="swatches">
+            <span class="swatch" style="background: var(--bg);" title="Background"></span>
+            <span class="swatch" style="background: var(--surface);" title="Surface"></span>
+            <span class="swatch" style="background: var(--fg);" title="Text"></span>
+            <span class="swatch" style="background: var(--accent);" title="Accent"></span>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container footer-inner">
+      <span>[Your Name] — Freelancer Portfolio Preview</span>
+      <span>English UI • Light &amp; Dark • 360px to Desktop</span>
+    </div>
+  </footer>
+
+  <script>
+    const root = document.documentElement;
+    const themeToggle = document.getElementById("themeToggle");
+    const demoButtons = document.querySelectorAll("[data-set-demo]");
+    const filterButtons = document.querySelectorAll("[data-filter]");
+    const workCards = document.querySelectorAll(".work-card");
+    const tokName = document.getElementById("tokName");
+    const tokFonts = document.getElementById("tokFonts");
+    const tokShape = document.getElementById("tokShape");
+
+    const meta = {
+      executive: {
+        name: "Executive Clean",
+        fonts: "Plus Jakarta Sans + Inter",
+        shape: "10–14px radius, 1px crisp border",
+        defaultTheme: "light",
+      },
+      studio: {
+        name: "Modern Dark Studio",
+        fonts: "Space Grotesk + Inter",
+        shape: "12–20px radius, pill buttons, dark-first",
+        defaultTheme: "dark",
+      },
+      editorial: {
+        name: "Warm Editorial",
+        fonts: "Instrument Serif + Inter",
+        shape: "4–6px sharp radius, flat paper feel",
+        defaultTheme: "light",
+      },
+      bento: {
+        name: "High-Contrast Bento (Deep Slate)",
+        fonts: "Space Grotesk + Inter",
+        shape: "16–22px radius, 2px border + hard shadow",
+        defaultTheme: "dark",
+      },
+    };
+
+    function updateThemeButton() {
+      const isDark = root.getAttribute("data-theme") === "dark";
+      themeToggle.textContent = isDark ? "Switch to Light" : "Switch to Dark";
+      themeToggle.setAttribute("aria-pressed", String(isDark));
+    }
+
+    demoButtons.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const key = btn.getAttribute("data-set-demo");
+        root.setAttribute("data-demo", key);
+        root.setAttribute("data-theme", meta[key].defaultTheme);
+        demoButtons.forEach((b) => b.setAttribute("aria-pressed", String(b === btn)));
+        tokName.textContent = meta[key].name;
+        tokFonts.textContent = meta[key].fonts;
+        tokShape.textContent = meta[key].shape;
+        updateThemeButton();
+      });
+    });
+
+    themeToggle.addEventListener("click", () => {
+      const next = root.getAttribute("data-theme") === "dark" ? "light" : "dark";
+      root.setAttribute("data-theme", next);
+      updateThemeButton();
+    });
+
+    filterButtons.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const filter = btn.getAttribute("data-filter");
+        filterButtons.forEach((b) => b.setAttribute("aria-pressed", String(b === btn)));
+        workCards.forEach((card) => {
+          const match = filter === "all" || card.getAttribute("data-category") === filter;
+          card.hidden = !match;
+        });
+      });
+    });
+  </script>
+</body>
+</html>

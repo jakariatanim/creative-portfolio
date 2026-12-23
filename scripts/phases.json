@@ -1,0 +1,9 @@
+[
+ {"id":0,"name":"Design and content","tasks":["0.1","0.2","0.3"],"files":["docs/content.md","docs/DECISIONS.md"],"scripts":[]},
+ {"id":1,"name":"Foundation","tasks":["1.1","1.2","1.3","1.4","1.5"],"files":["package.json",".gitignore",".env.example"],"scripts":["lint","typecheck","build"]},
+ {"id":2,"name":"Public site","tasks":["2.1","2.2","2.3","2.4","2.5"],"files":[],"scripts":["lint","typecheck","build"]},
+ {"id":3,"name":"Auth, admin, uploads","tasks":["3.1","3.2","3.3","3.4","3.5","3.6"],"files":[],"scripts":["lint","typecheck","test","build"]},
+ {"id":4,"name":"Contact and SEO","tasks":["4.1","4.2","4.3","4.4"],"files":[],"scripts":["lint","typecheck","test","build"]},
+ {"id":5,"name":"QA and launch","tasks":["5.1","5.2","5.3","5.4","5.5"],"files":["README.md"],"scripts":["lint","typecheck","test","build"]},
+ {"id":6,"name":"VPS practice (optional)","tasks":["6.1","6.2"],"files":["docs/VPS.md"],"scripts":["build"]}
+]
