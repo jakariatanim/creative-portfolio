@@ -2,6 +2,9 @@
   "phases": {
     "0": {
       "status": "approved"
+    },
+    "1": {
+      "status": "in progress"
     }
   },
   "tasks": {
@@ -16,6 +19,10 @@
     "0.3": {
       "date": "2026-12-23",
       "evidence": "Populated docs/content.md for Jakaria Tanim with bio, 3 services, tools, 9 Practice/Concept demo projects (3 per category), demo education/certificates/contacts, all editable in /admin"
+    },
+    "1.1": {
+      "date": "2026-12-23",
+      "evidence": "Scaffolded Next.js 16.5.3 (App Router, TS, Tailwind, ESLint, src/) in temp dir and merged into root without overwriting AGENTS.md, docs/, scripts/, .agents/, or .gitignore"
     }
   }
 }
