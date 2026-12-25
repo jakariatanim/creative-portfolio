@@ -15,6 +15,9 @@ const inter = Inter({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(
+    process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000",
+  ),
   title: "Jakaria Tanim — Video Editor, Graphic Designer & Meta Marketer",
   description:
     "Freelance portfolio showcasing Video Editing (lead), Graphic Design, and Meta Marketing case studies.",

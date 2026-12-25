@@ -5,10 +5,12 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { ExternalLink, LogOut } from "lucide-react";
 import { CrudPanel, type FieldDef } from "./crud-panel";
+import { InboxPanel } from "./inbox-panel";
 import { UploadButton } from "./upload-button";
 
 type TabKey =
   | "overview"
+  | "inbox"
   | "settings"
   | "header"
   | "hero"
@@ -39,6 +41,7 @@ interface OptionRow {
 
 const TABS: { key: TabKey; label: string }[] = [
   { key: "overview", label: "Overview" },
+  { key: "inbox", label: "Inbox" },
   { key: "header", label: "Header & Links" },
   { key: "hero", label: "Hero" },
   { key: "sections", label: "Sections" },
@@ -200,11 +203,10 @@ export function AdminShell({ username }: AdminShellProps) {
               <p className="text-sm text-muted">
                 Every public section, service, project, link, and visibility toggle is editable from the sidebar. All saves automatically revalidate public pages.
               </p>
-              <p className="text-xs text-accent">
-                Note: Inbox &amp; CSV export will be added in Phase 4.
-              </p>
             </div>
           ) : null}
+
+          {tab === "inbox" ? <InboxPanel /> : null}
 
           {tab === "header" ? (
             <div className="space-y-8">

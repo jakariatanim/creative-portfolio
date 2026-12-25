@@ -16,6 +16,7 @@ import { YouTubeFacade } from "@/components/youtube-facade";
 import { PortfolioSection } from "@/components/portfolio-section";
 import { FaqAccordion } from "@/components/faq-accordion";
 import { FloatingWhatsApp } from "@/components/floating-whatsapp";
+import { ContactForm } from "@/components/contact-form";
 
 async function HomeContent() {
   await connection();
@@ -336,13 +337,8 @@ async function HomeContent() {
               </div>
             </div>
 
-            <div className="flex flex-col justify-center rounded-2xl border-2 border-dashed border-border bg-bg p-5 lg:col-span-5">
-              <p className="font-display text-base font-bold text-fg">
-                Inquiry Form
-              </p>
-              <p className="mt-1.5 text-sm text-muted">
-                The interactive contact form with database inbox and email alerts will be wired in Phase 4.
-              </p>
+            <div className="rounded-2xl border-2 border-border bg-bg p-5 lg:col-span-5">
+              <ContactForm services={data.services.map((s) => s.title)} />
             </div>
           </div>
         </section>

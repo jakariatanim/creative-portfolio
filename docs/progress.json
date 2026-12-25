@@ -11,6 +11,9 @@
     },
     "3": {
       "status": "approved"
+    },
+    "4": {
+      "status": "in progress"
     }
   },
   "tasks": {
@@ -89,6 +92,22 @@
     "3.6": {
       "date": "2026-12-23",
       "evidence": "Added tests/auth-and-api.test.mjs; ran live against next start (port 3005) — 5/5 PASS including 401 on all 16 admin GET routes and 403 on missing Origin"
+    },
+    "4.1": {
+      "date": "2026-12-25",
+      "evidence": "Built POST /api/contact (honeypot, DB rate limit, Zod validation, DB-first save before Resend email), src/lib/email.ts, and src/components/contact-form.tsx"
+    },
+    "4.2": {
+      "date": "2026-12-25",
+      "evidence": "Built /api/admin/messages (GET/PATCH/DELETE), /export CSV with spreadsheet formula injection guard (src/lib/csv.ts), and Admin Inbox UI tab"
+    },
+    "4.3": {
+      "date": "2026-12-25",
+      "evidence": "Added metadataBase in layout.tsx, dynamic opengraph-image.tsx, sitemap.ts, and robots.ts"
+    },
+    "4.4": {
+      "date": "2026-12-25",
+      "evidence": "Added tests/contact-and-csv.test.mjs; ran live against next start (port 3005) — 8/8 PASS including DB-first save on email failure, honeypot, 401/403 guards, and CSV formula guard"
     }
   }
 }
