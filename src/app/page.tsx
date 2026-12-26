@@ -8,6 +8,7 @@ import { SiteFooter } from "@/components/site-footer";
 import { PortfolioSection } from "@/components/portfolio-section";
 import { FaqAccordion } from "@/components/faq-accordion";
 import { ContactForm } from "@/components/contact-form";
+import { SocialBrandIcon } from "@/components/social-brand-icon";
 import { parseHeroFrame } from "@/lib/hero-frame";
 
 function stripTrailingPeriod(text: string): string {
@@ -324,6 +325,19 @@ async function HomeContent() {
                       </div>
                     </div>
                   ) : null}
+                  {hero?.cvButtonVisible && settings?.cvUrl ? (
+                    <div className="lg:col-span-12">
+                      <a
+                        href={settings.cvUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="bento-btn-secondary inline-flex h-11 items-center gap-2 px-5 text-sm"
+                      >
+                        <Download className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
+                        {hero.cvButtonLabel || "Download CV"}
+                      </a>
+                    </div>
+                  ) : null}
                 </>
               );
             })()}
@@ -390,10 +404,13 @@ async function HomeContent() {
                           href={link.url}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="bento-card-sm inline-flex min-h-11 items-center justify-between gap-2 px-3.5 py-2 text-xs text-fg-secondary transition-colors duration-150 hover:border-border-strong hover:text-fg"
+                          className="group bento-card-sm inline-flex min-h-11 items-center justify-between gap-2 px-3.5 py-2 text-xs text-fg-secondary transition-colors duration-150 hover:border-border-strong hover:text-fg"
                         >
-                          <span className="truncate">{link.label}</span>
-                          <ArrowUpRight className="h-3.5 w-3.5 shrink-0 text-muted" strokeWidth={1.5} aria-hidden="true" />
+                          <span className="flex min-w-0 items-center gap-2">
+                            <SocialBrandIcon platform={link.platform} label={link.label} />
+                            <span className="truncate">{link.label}</span>
+                          </span>
+                          <ArrowUpRight className="h-3.5 w-3.5 shrink-0 text-muted transition-colors duration-150 group-hover:text-fg" strokeWidth={1.5} aria-hidden="true" />
                         </a>
                       ))}
                       {waDigits ? (
@@ -401,10 +418,13 @@ async function HomeContent() {
                           href={`https://wa.me/${waDigits}`}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="bento-card-sm inline-flex min-h-11 items-center justify-between gap-2 px-3.5 py-2 text-xs text-fg-secondary transition-colors duration-150 hover:border-border-strong hover:text-fg"
+                          className="group bento-card-sm inline-flex min-h-11 items-center justify-between gap-2 px-3.5 py-2 text-xs text-fg-secondary transition-colors duration-150 hover:border-border-strong hover:text-fg"
                         >
-                          <span className="truncate">WhatsApp</span>
-                          <ArrowUpRight className="h-3.5 w-3.5 shrink-0 text-accent" strokeWidth={1.5} aria-hidden="true" />
+                          <span className="flex min-w-0 items-center gap-2">
+                            <SocialBrandIcon platform="whatsapp" label="WhatsApp" />
+                            <span className="truncate">WhatsApp</span>
+                          </span>
+                          <ArrowUpRight className="h-3.5 w-3.5 shrink-0 text-muted transition-colors duration-150 group-hover:text-[#25D366]" strokeWidth={1.5} aria-hidden="true" />
                         </a>
                       ) : null}
                     </div>
@@ -511,17 +531,6 @@ async function HomeContent() {
                       >
                         {hero.secondaryCtaLabel}
                       </Link>
-                    ) : null}
-                    {hero.cvButtonVisible && settings?.cvUrl ? (
-                      <a
-                        href={settings.cvUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex h-11 items-center gap-1.5 px-3 text-sm text-muted transition-colors duration-150 hover:text-fg"
-                      >
-                        <Download className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
-                        {hero.cvButtonLabel || "Download CV"}
-                      </a>
                     ) : null}
                   </div>
                 </div>
