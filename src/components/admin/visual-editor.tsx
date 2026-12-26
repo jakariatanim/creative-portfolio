@@ -1569,6 +1569,18 @@ export function VisualEditor({ username }: { username: string }) {
           <p className="mt-1 text-sm text-fg-secondary">{meta?.subheading || ""}</p>
         </button>
 
+        <button
+          type="button"
+          onClick={() => setSelected({ kind: "contact-details" })}
+          className={`bento-card block w-full space-y-2 p-6 text-left cursor-pointer ${selectRing(selected.kind === "contact-details")}`}
+        >
+          <p className="font-mono text-xs text-accent">Email &amp; WhatsApp</p>
+          <p className="text-sm text-fg">{String(data.settings.publicEmail || "Set public email")}</p>
+          <p className="text-xs text-muted">
+            WhatsApp button: {data.settings.whatsappNumber ? `wa.me/${String(data.settings.whatsappNumber).replace(/[^\d]/g, "")}` : "Not set"}
+          </p>
+        </button>
+
         <div className="bento-card space-y-4 p-6">
           <div className="flex items-center justify-between">
             <div>
@@ -2095,15 +2107,34 @@ export function VisualEditor({ username }: { username: string }) {
       );
     }
 
-    if (k === "about-bio") {
+    if (k === "about-bio" || k === "contact-details") {
       return (
         <div className="space-y-4">
-          <p className="font-mono text-xs text-accent">Background / Bio</p>
-          <TextField label="Bio" multiline value={String(data.settings.bio ?? "")} onChange={(v) => setData({ ...data, settings: { ...data.settings, bio: v } })} />
-          <TextField label="Location" value={String(data.settings.location ?? "")} onChange={(v) => setData({ ...data, settings: { ...data.settings, location: v } })} />
+          <p className="font-mono text-xs text-accent">
+            {k === "contact-details" ? "Contact Email & WhatsApp" : "Background / Bio"}
+          </p>
+          {k === "contact-details" ? (
+            <>
+              <TextField
+                label="Public email"
+                value={String(data.settings.publicEmail ?? "")}
+                onChange={(v) => setData({ ...data, settings: { ...data.settings, publicEmail: v } })}
+              />
+              <TextField
+                label="WhatsApp number (with country code, e.g. 8801640026177)"
+                value={String(data.settings.whatsappNumber ?? "")}
+                onChange={(v) => setData({ ...data, settings: { ...data.settings, whatsappNumber: v } })}
+              />
+            </>
+          ) : (
+            <>
+              <TextField label="Bio" multiline value={String(data.settings.bio ?? "")} onChange={(v) => setData({ ...data, settings: { ...data.settings, bio: v } })} />
+              <TextField label="Location" value={String(data.settings.location ?? "")} onChange={(v) => setData({ ...data, settings: { ...data.settings, location: v } })} />
+            </>
+          )}
           <div className="flex gap-2">
             <button type="button" onClick={resetSettings} className="bento-btn-secondary inline-flex h-9 items-center justify-center gap-1.5 px-3 text-xs cursor-pointer"><RotateCcw className="h-3.5 w-3.5" strokeWidth={1.5} /> Reset</button>
-            <SaveButton label="Save bio" saving={saving} saved={justSaved} onClick={() => void saveSettings()} />
+            <SaveButton label="Save changes" saving={saving} saved={justSaved} onClick={() => void saveSettings()} />
           </div>
         </div>
       );

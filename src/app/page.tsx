@@ -7,7 +7,6 @@ import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 import { PortfolioSection } from "@/components/portfolio-section";
 import { FaqAccordion } from "@/components/faq-accordion";
-import { FloatingWhatsApp } from "@/components/floating-whatsapp";
 import { ContactForm } from "@/components/contact-form";
 import { parseHeroFrame } from "@/lib/hero-frame";
 
@@ -379,33 +378,38 @@ async function HomeContent() {
                     {publicEmail}
                   </a>
                 ) : null}
-                {settings?.whatsappEnabled && settings.whatsappNumber ? (
-                  <a
-                    href={`https://wa.me/${settings.whatsappNumber.replace(/[^\d]/g, "")}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 text-sm text-accent hover:underline"
-                  >
-                    WhatsApp ({settings.whatsappNumber})
-                    <ArrowUpRight className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden="true" />
-                  </a>
-                ) : null}
-                {data.socialLinks.length > 0 ? (
-                  <div className="grid grid-cols-2 gap-2.5 pt-1 sm:grid-cols-3">
-                    {data.socialLinks.map((link) => (
-                      <a
-                        key={link.id}
-                        href={link.url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="bento-card-sm inline-flex min-h-11 items-center justify-between gap-2 px-3.5 py-2 text-xs text-fg-secondary transition-colors duration-150 hover:border-border-strong hover:text-fg"
-                      >
-                        <span className="truncate">{link.label}</span>
-                        <ArrowUpRight className="h-3.5 w-3.5 shrink-0 text-muted" strokeWidth={1.5} aria-hidden="true" />
-                      </a>
-                    ))}
-                  </div>
-                ) : null}
+                {(() => {
+                  const rawWa = (settings?.whatsappNumber ?? "").replace(/[^\d]/g, "");
+                  const waDigits = rawWa ? (rawWa.startsWith("01") ? `88${rawWa}` : rawWa) : "";
+                  if (data.socialLinks.length === 0 && !waDigits) return null;
+                  return (
+                    <div className="grid grid-cols-2 gap-2.5 pt-1 sm:grid-cols-3">
+                      {data.socialLinks.map((link) => (
+                        <a
+                          key={link.id}
+                          href={link.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="bento-card-sm inline-flex min-h-11 items-center justify-between gap-2 px-3.5 py-2 text-xs text-fg-secondary transition-colors duration-150 hover:border-border-strong hover:text-fg"
+                        >
+                          <span className="truncate">{link.label}</span>
+                          <ArrowUpRight className="h-3.5 w-3.5 shrink-0 text-muted" strokeWidth={1.5} aria-hidden="true" />
+                        </a>
+                      ))}
+                      {waDigits ? (
+                        <a
+                          href={`https://wa.me/${waDigits}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="bento-card-sm inline-flex min-h-11 items-center justify-between gap-2 px-3.5 py-2 text-xs text-fg-secondary transition-colors duration-150 hover:border-border-strong hover:text-fg"
+                        >
+                          <span className="truncate">WhatsApp</span>
+                          <ArrowUpRight className="h-3.5 w-3.5 shrink-0 text-accent" strokeWidth={1.5} aria-hidden="true" />
+                        </a>
+                      ) : null}
+                    </div>
+                  );
+                })()}
               </div>
             </div>
 
@@ -576,11 +580,6 @@ async function HomeContent() {
         footerText={settings?.footerText ?? ""}
         publicEmail={publicEmail}
         socialLinks={data.socialLinks}
-      />
-
-      <FloatingWhatsApp
-        number={settings?.whatsappNumber ?? ""}
-        enabled={settings?.whatsappEnabled ?? false}
       />
     </>
   );
