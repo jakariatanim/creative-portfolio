@@ -1,3 +1,4 @@
+import { cacheTag } from "next/cache";
 import { asc, eq, and } from "drizzle-orm";
 import { db } from "@/db";
 import {
@@ -22,6 +23,8 @@ import {
 import { parseFooterConfig } from "@/lib/footer-config";
 
 export async function getPublicShellData() {
+  "use cache";
+  cacheTag("portfolio-data");
   const [[settingsRow], navRows, socialRows, [footerSection]] = await Promise.all([
     db.select().from(siteSettings).where(eq(siteSettings.id, 1)),
     db
@@ -46,6 +49,8 @@ export async function getPublicShellData() {
 }
 
 export async function getPublicHomeData() {
+  "use cache";
+  cacheTag("portfolio-data");
   const [
     shell,
     heroRows,
@@ -150,7 +155,16 @@ export async function getPublicHomeData() {
   };
 }
 
+export async function getPublicPrivacySection() {
+  "use cache";
+  cacheTag("portfolio-data");
+  const rows = await db.select().from(sections).where(eq(sections.key, "privacy"));
+  return rows[0] ?? null;
+}
+
 export async function getPublicProjectBySlug(slug: string) {
+  "use cache";
+  cacheTag("portfolio-data");
   const [project] = await db
     .select()
     .from(projects)

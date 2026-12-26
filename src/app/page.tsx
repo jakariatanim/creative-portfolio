@@ -1,5 +1,4 @@
 import { Suspense, type ReactNode } from "react";
-import { connection } from "next/server";
 import Link from "next/link";
 import { ArrowUpRight, Download } from "lucide-react";
 import { getPublicHomeData } from "@/lib/public-data";
@@ -8,6 +7,7 @@ import { SiteFooter } from "@/components/site-footer";
 import { PortfolioSection } from "@/components/portfolio-section";
 import { FaqAccordion } from "@/components/faq-accordion";
 import { ContactForm } from "@/components/contact-form";
+import { HashScroll } from "@/components/hash-scroll";
 import { parseHeroFrame } from "@/lib/hero-frame";
 import { parseContactConfig } from "@/lib/contact-config";
 
@@ -16,7 +16,6 @@ function stripTrailingPeriod(text: string): string {
 }
 
 async function HomeContent() {
-  await connection();
   const data = await getPublicHomeData();
   const { settings, hero, sections } = data;
 
@@ -468,6 +467,7 @@ async function HomeContent() {
 
   return (
     <>
+      <HashScroll />
       <SiteHeader
         logoText={settings?.logoText || siteName}
         logoUrl={settings?.logoUrl || ""}

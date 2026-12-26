@@ -1,5 +1,4 @@
 import { Suspense } from "react";
-import { connection } from "next/server";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, ArrowUpRight } from "lucide-react";
@@ -11,7 +10,6 @@ import { GalleryModal } from "@/components/gallery-modal";
 
 async function WorkDetail({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  await connection();
   const [shell, detail] = await Promise.all([
     getPublicShellData(),
     getPublicProjectBySlug(slug),

@@ -1,10 +1,6 @@
 import { Suspense } from "react";
-import { connection } from "next/server";
 import Link from "next/link";
-import { eq } from "drizzle-orm";
-import { db } from "@/db";
-import { sections } from "@/db/schema";
-import { getPublicShellData } from "@/lib/public-data";
+import { getPublicPrivacySection, getPublicShellData } from "@/lib/public-data";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 
@@ -15,15 +11,13 @@ const DEFAULT_PRIVACY_TEXT = [
 ].join("\n\n");
 
 async function PrivacyContent() {
-  await connection();
-  const [shell, privacyRows] = await Promise.all([
+  const [shell, privacyRow] = await Promise.all([
     getPublicShellData(),
-    db.select().from(sections).where(eq(sections.key, "privacy")),
+    getPublicPrivacySection(),
   ]);
 
   const siteName = shell.settings?.siteName ?? "Portfolio";
   const publicEmail = shell.settings?.publicEmail ?? "hello@example.com";
-  const privacyRow = privacyRows[0];
   const heading = privacyRow?.heading?.trim() || "Privacy policy";
   const rawBody = privacyRow?.subheading?.trim() || DEFAULT_PRIVACY_TEXT;
   const paragraphs = rawBody
