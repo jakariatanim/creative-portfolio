@@ -49,24 +49,12 @@ interface PortfolioSectionProps {
 function DisciplinePreview({ project }: { project: PortfolioProject }) {
   const ytId = project.youtubeUrl ? extractYouTubeId(project.youtubeUrl) : null;
 
-  if (project.coverUrl) {
-    return (
-      /* eslint-disable-next-line @next/next/no-img-element */
-      <img
-        src={project.coverUrl}
-        alt={project.coverAlt || project.title}
-        className="h-full w-full object-cover transition-transform duration-200 group-hover:scale-[1.02]"
-        loading="lazy"
-      />
-    );
-  }
-
   if (ytId) {
     return (
       <div className="relative h-full w-full bg-bg">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
-          src={getYouTubeThumbnailUrl(ytId)}
+          src={project.coverUrl || getYouTubeThumbnailUrl(ytId)}
           alt={project.coverAlt || project.title}
           className="h-full w-full object-cover transition-transform duration-200 group-hover:scale-[1.02]"
           loading="lazy"
@@ -82,6 +70,18 @@ function DisciplinePreview({ project }: { project: PortfolioProject }) {
           </span>
         ) : null}
       </div>
+    );
+  }
+
+  if (project.coverUrl) {
+    return (
+      /* eslint-disable-next-line @next/next/no-img-element */
+      <img
+        src={project.coverUrl}
+        alt={project.coverAlt || project.title}
+        className="h-full w-full object-cover transition-transform duration-200 group-hover:scale-[1.02]"
+        loading="lazy"
+      />
     );
   }
 

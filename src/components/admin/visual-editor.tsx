@@ -343,6 +343,7 @@ export function VisualEditor({ username }: { username: string }) {
       const { autoSeoTitle, autoSeoDescription } = computeAutoSeo();
       const payload = {
         ...data.settings,
+        defaultTheme: "dark",
         seoTitle: autoSeoTitle,
         seoDescription: autoSeoDescription,
       };
@@ -716,24 +717,13 @@ export function VisualEditor({ username }: { username: string }) {
             <p className="font-mono text-xs text-accent">Global settings</p>
             <h2 className="font-display text-2xl text-fg">Site identity &amp; SEO</h2>
           </div>
-          <div className="bento-card grid gap-4 p-6 sm:grid-cols-2">
+          <div className="bento-card grid gap-4 p-6">
             <TextField
               label="Site name"
               value={String(data.settings.siteName ?? "")}
               onChange={(v) => setData({ ...data, settings: { ...data.settings, siteName: v } })}
             />
-            <label className="block space-y-1.5">
-              <span className="text-xs text-muted">Default theme</span>
-              <select
-                value={String(data.settings.defaultTheme ?? "dark")}
-                onChange={(e) => setData({ ...data, settings: { ...data.settings, defaultTheme: e.target.value } })}
-                className="h-9 w-full rounded-lg border border-border bg-bg px-3 text-sm text-fg focus:border-accent focus:outline-none"
-              >
-                <option value="dark">Dark (Deep Slate)</option>
-                <option value="light">Light (Warm Paper)</option>
-              </select>
-            </label>
-            <div className="sm:col-span-2 rounded-xl border border-border bg-bg p-4 space-y-2">
+            <div className="rounded-xl border border-border bg-bg p-4 space-y-2">
               <div className="flex items-center justify-between">
                 <span className="font-mono text-xs text-accent">Automatic SEO Preview</span>
                 <span className="text-[11px] text-muted">Auto-updates from Site name, Services &amp; Bio</span>
@@ -741,7 +731,7 @@ export function VisualEditor({ username }: { username: string }) {
               <p className="text-sm font-medium text-fg">{autoSeoTitle}</p>
               <p className="text-xs leading-relaxed text-fg-secondary">{autoSeoDescription}</p>
             </div>
-            <div className="sm:col-span-2 space-y-2">
+            <div className="space-y-2">
               <TextField
                 label="Social share image (og:image URL — optional)"
                 value={String(data.settings.ogImageUrl ?? "")}

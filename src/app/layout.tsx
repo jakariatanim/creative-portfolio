@@ -94,13 +94,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 const themeInitScript = `
 (function() {
-  try {
-    var saved = localStorage.getItem('portfolio-theme');
-    var theme = saved === 'light' || saved === 'dark' ? saved : 'dark';
-    document.documentElement.setAttribute('data-theme', theme);
-  } catch (e) {
-    document.documentElement.setAttribute('data-theme', 'dark');
-  }
+  document.documentElement.setAttribute('data-theme', 'dark');
 })();
 `;
 

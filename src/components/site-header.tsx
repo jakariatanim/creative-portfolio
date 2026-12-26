@@ -3,7 +3,6 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Menu, X } from "lucide-react";
-import { ThemeToggle } from "./theme-toggle";
 
 export interface NavItemData {
   id: number;
@@ -73,7 +72,6 @@ export function SiteHeader({
         </nav>
 
         <div className="flex items-center gap-2">
-          <ThemeToggle />
           {ctaVisible && ctaLabel ? (
             <Link
               href={ctaHref.startsWith("#") ? `/${ctaHref}` : ctaHref}
