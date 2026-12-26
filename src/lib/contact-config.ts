@@ -34,14 +34,10 @@ export function parseContactConfig(raw: unknown): ContactFormConfig {
   }
   try {
     const parsed = JSON.parse(raw) as Partial<ContactFormConfig>;
-    const sendMode: ContactSendMode =
-      parsed.sendMode === "whatsapp" || parsed.sendMode === "both"
-        ? parsed.sendMode
-        : "email";
     return {
       showService: parsed.showService !== false,
       showBudget: parsed.showBudget !== false,
-      sendMode,
+      sendMode: "email",
       buttonText:
         typeof parsed.buttonText === "string" && parsed.buttonText.trim()
           ? parsed.buttonText.trim()
@@ -72,7 +68,7 @@ export function serializeContactConfig(cfg: ContactFormConfig): string {
   return JSON.stringify({
     showService: Boolean(cfg.showService),
     showBudget: Boolean(cfg.showBudget),
-    sendMode: cfg.sendMode,
+    sendMode: "email",
     buttonText: cfg.buttonText.trim() || DEFAULT_CONTACT_CONFIG.buttonText,
     introText: cfg.introText.trim(),
     responseTime: cfg.responseTime.trim(),

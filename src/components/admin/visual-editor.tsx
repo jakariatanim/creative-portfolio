@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { parseHeroFrame, serializeHeroFrame, type HeroImageFrame } from "@/lib/hero-frame";
-import { parseContactConfig, serializeContactConfig, type ContactSendMode } from "@/lib/contact-config";
+import { parseContactConfig, serializeContactConfig } from "@/lib/contact-config";
 import {
   ArrowDown,
   ArrowUp,
@@ -33,6 +33,7 @@ import {
 } from "lucide-react";
 import { UploadButton } from "./upload-button";
 import { InboxPanel } from "./inbox-panel";
+import { parseFooterConfig, serializeFooterConfig, type FooterConfig } from "@/lib/footer-config";
 
 type SectionTab =
   | "navbar"
@@ -392,6 +393,26 @@ export function VisualEditor({ username }: { username: string }) {
       if (res.ok) {
         await loadAll();
         showToast("ok", "Privacy policy saved");
+      } else {
+        showToast("err", "Save failed");
+      }
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function saveFooterConfig(cfg: FooterConfig) {
+    setSaving(true);
+    try {
+      const subheading = serializeFooterConfig(cfg);
+      const res = await fetch("/api/admin/sections/footer", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ heading: "Footer", subheading, isVisible: false }),
+      });
+      if (res.ok) {
+        await loadAll();
+        showToast("ok", "Footer links saved");
       } else {
         showToast("err", "Save failed");
       }
@@ -1479,10 +1500,13 @@ export function VisualEditor({ username }: { username: string }) {
     }
 
     if (activeTab === "footer") {
+      const footerRow = sectionOf("footer");
+      const footerCfg = parseFooterConfig(footerRow?.subheading);
+
       return (
         <div className="mx-auto max-w-4xl space-y-6 p-6">
           <p className="font-mono text-xs text-muted">
-            Click footer text, email, or any social link to edit
+            Click footer text, Privacy, or Back to top to edit it on the right
           </p>
           <div className="bento-card flex flex-col gap-5 p-6 md:flex-row md:items-center md:justify-between">
             <button
@@ -1496,39 +1520,28 @@ export function VisualEditor({ username }: { username: string }) {
               <p className="mt-1 text-xs text-muted">
                 {String(data.settings.footerText || "Freelance creative portfolio")}
               </p>
-              {data.settings.publicEmail ? (
-                <p className="mt-1 text-xs text-accent">
-                  {String(data.settings.publicEmail)}
-                </p>
-              ) : null}
             </button>
 
             <div className="flex flex-wrap items-center gap-2">
-              {data.socialLinks.map((s) => (
-                <button
-                  key={s.id}
-                  type="button"
-                  onClick={() => setSelected({ kind: "social", id: s.id })}
-                  className={`inline-flex items-center gap-1 rounded-lg border border-border bg-bg px-3 py-1.5 text-xs text-fg cursor-pointer ${
-                    s.isVisible === false ? "opacity-45 line-through" : ""
-                  } ${selectRing(selected.kind === "social" && selected.id === s.id)}`}
-                >
-                  {String(s.label)}
-                  <ArrowUpRight className="h-3 w-3 text-muted" strokeWidth={1.5} aria-hidden="true" />
-                </button>
-              ))}
               <button
                 type="button"
-                onClick={() =>
-                  void createRow(
-                    "social-links",
-                    { platform: "website", label: "New Link", url: "https://example.com", sortOrder: data.socialLinks.length + 1, isVisible: true },
-                    "social",
-                  )
-                }
-                className="inline-flex h-8 items-center gap-1 rounded-lg border border-dashed border-border-strong px-2.5 text-xs text-muted hover:text-fg cursor-pointer"
+                onClick={() => setSelected({ kind: "footer-privacy" })}
+                className={`rounded-lg border border-border bg-bg px-3 py-1.5 text-xs text-fg cursor-pointer ${
+                  !footerCfg.showPrivacy ? "opacity-45 line-through" : ""
+                } ${selectRing(selected.kind === "footer-privacy")}`}
               >
-                <Plus className="h-3.5 w-3.5" strokeWidth={1.5} /> Add link
+                {footerCfg.privacyLabel || "Privacy"}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setSelected({ kind: "footer-top" })}
+                className={`inline-flex items-center gap-1 rounded-lg border border-border bg-bg px-3 py-1.5 text-xs text-fg cursor-pointer ${
+                  !footerCfg.showBackToTop ? "opacity-45 line-through" : ""
+                } ${selectRing(selected.kind === "footer-top")}`}
+              >
+                <span>{footerCfg.backToTopLabel || "Back to top"}</span>
+                <ArrowUp className="h-3 w-3 text-muted" strokeWidth={1.5} aria-hidden="true" />
               </button>
             </div>
           </div>
@@ -1621,12 +1634,7 @@ export function VisualEditor({ username }: { username: string }) {
           <div className="space-y-1">
             <p className="font-mono text-xs text-accent">Contact form</p>
             <p className="text-sm text-fg">
-              Button: &ldquo;{contactCfg.buttonText}&rdquo; · Send via:{" "}
-              {contactCfg.sendMode === "both"
-                ? "Email + WhatsApp"
-                : contactCfg.sendMode === "whatsapp"
-                  ? "WhatsApp"
-                  : "Email"}
+              Button: &ldquo;{contactCfg.buttonText}&rdquo; · Email delivery
             </p>
             <p className="text-xs text-muted">
               Service field: {contactCfg.showService ? "Shown" : "Hidden"} · Budget field:{" "}
@@ -1793,7 +1801,7 @@ export function VisualEditor({ username }: { username: string }) {
       const s = sectionOf("contact");
       const cfg = parseContactConfig(s?.subheading);
       const setCfg = (patch: Partial<typeof cfg>) => {
-        const next = { ...cfg, ...patch };
+        const next = { ...cfg, ...patch, sendMode: "email" as const };
         updateLocalSection("contact", { subheading: serializeContactConfig(next) });
       };
       return (
@@ -1809,25 +1817,13 @@ export function VisualEditor({ username }: { username: string }) {
             checked={cfg.showBudget}
             onChange={(v) => setCfg({ showBudget: v })}
           />
-          <label className="block space-y-1.5">
-            <span className="text-xs text-muted">Send mode</span>
-            <select
-              value={cfg.sendMode}
-              onChange={(e) => setCfg({ sendMode: e.target.value as ContactSendMode })}
-              className="h-9 w-full rounded-lg border border-border bg-bg px-3 text-sm text-fg focus:border-accent focus:outline-none"
-            >
-              <option value="email">Email (Auto via Resend)</option>
-              <option value="whatsapp">WhatsApp (Open pre-filled chat)</option>
-              <option value="both">Both (Email + WhatsApp)</option>
-            </select>
-          </label>
           <TextField
             label="Submit button text"
             value={cfg.buttonText}
             onChange={(v) => setCfg({ buttonText: v })}
           />
           <p className="text-xs leading-relaxed text-muted">
-            Email mode saves every message to Inbox and sends automatically when Resend is configured. WhatsApp mode saves to Inbox and opens a pre-filled chat to your WhatsApp number.
+            Every inquiry is saved to Inbox and emailed automatically when Resend is configured.
           </p>
           <div className="flex gap-2">
             <button
@@ -1863,14 +1859,78 @@ export function VisualEditor({ username }: { username: string }) {
             value={String(data.settings.footerText ?? "")}
             onChange={(v) => setData({ ...data, settings: { ...data.settings, footerText: v } })}
           />
-          <TextField
-            label="Public email"
-            value={String(data.settings.publicEmail ?? "")}
-            onChange={(v) => setData({ ...data, settings: { ...data.settings, publicEmail: v } })}
-          />
           <div className="flex gap-2">
             <button type="button" onClick={resetSettings} className="bento-btn-secondary inline-flex h-9 items-center justify-center gap-1.5 px-3 text-xs cursor-pointer"><RotateCcw className="h-3.5 w-3.5" strokeWidth={1.5} /> Reset</button>
             <SaveButton label="Save footer" saving={saving} saved={justSaved} onClick={() => void saveSettings()} />
+          </div>
+        </div>
+      );
+    }
+
+    if (k === "footer-top" || k === "footer-privacy") {
+      const footerRow = sectionOf("footer");
+      const footerCfg = parseFooterConfig(footerRow?.subheading);
+
+      const updateFooterLocal = (nextCfg: FooterConfig) => {
+        const serialized = serializeFooterConfig(nextCfg);
+        setData((prev) => {
+          const exists = prev.sections.some((s) => s.key === "footer");
+          if (exists) {
+            return {
+              ...prev,
+              sections: prev.sections.map((s) =>
+                s.key === "footer" ? { ...s, subheading: serialized } : s,
+              ),
+            };
+          }
+          return {
+            ...prev,
+            sections: [
+              ...prev.sections,
+              { key: "footer", heading: "Footer", subheading: serialized, sortOrder: 99, isVisible: false },
+            ],
+          };
+        });
+      };
+
+      if (k === "footer-top") {
+        return (
+          <div className="space-y-4">
+            <p className="font-mono text-xs text-accent">Back to top link</p>
+            <TextField
+              label="Label"
+              value={footerCfg.backToTopLabel}
+              onChange={(v) => updateFooterLocal({ ...footerCfg, backToTopLabel: v })}
+            />
+            <ToggleField
+              label="Show Back to top"
+              checked={footerCfg.showBackToTop}
+              onChange={(v) => updateFooterLocal({ ...footerCfg, showBackToTop: v })}
+            />
+            <div className="flex gap-2">
+              <button type="button" onClick={() => resetSection("footer")} className="bento-btn-secondary inline-flex h-9 items-center justify-center gap-1.5 px-3 text-xs cursor-pointer"><RotateCcw className="h-3.5 w-3.5" strokeWidth={1.5} /> Reset</button>
+              <SaveButton label="Save footer" saving={saving} saved={justSaved} onClick={() => void saveFooterConfig(footerCfg)} />
+            </div>
+          </div>
+        );
+      }
+
+      return (
+        <div className="space-y-4">
+          <p className="font-mono text-xs text-accent">Footer Privacy Link</p>
+          <TextField
+            label="Link label"
+            value={footerCfg.privacyLabel}
+            onChange={(v) => updateFooterLocal({ ...footerCfg, privacyLabel: v })}
+          />
+          <ToggleField
+            label="Show Privacy link"
+            checked={footerCfg.showPrivacy}
+            onChange={(v) => updateFooterLocal({ ...footerCfg, showPrivacy: v })}
+          />
+          <div className="flex gap-2">
+            <button type="button" onClick={() => resetSection("footer")} className="bento-btn-secondary inline-flex h-9 items-center justify-center gap-1.5 px-3 text-xs cursor-pointer"><RotateCcw className="h-3.5 w-3.5" strokeWidth={1.5} /> Reset</button>
+            <SaveButton label="Save footer" saving={saving} saved={justSaved} onClick={() => void saveFooterConfig(footerCfg)} />
           </div>
         </div>
       );

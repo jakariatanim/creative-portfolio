@@ -109,7 +109,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
       </head>
-      <body className="min-h-full flex flex-col bg-bg text-fg">
+      <body id="top" className="min-h-full flex flex-col bg-bg text-fg">
         <a
           href="#main-content"
           className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-50 bento-btn-primary px-4 py-2 text-sm"

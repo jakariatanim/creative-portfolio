@@ -39,11 +39,11 @@ export async function PUT(
   const now = new Date().toISOString();
   let item;
 
-  if (key === "privacy") {
+  if (key === "privacy" || key === "footer") {
     const [upserted] = await db
       .insert(sections)
       .values({
-        key: "privacy",
+        key,
         heading: parsed.data.heading,
         subheading: parsed.data.subheading,
         sortOrder: 99,

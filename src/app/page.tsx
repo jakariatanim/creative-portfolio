@@ -611,8 +611,7 @@ async function HomeContent() {
       <SiteFooter
         siteName={siteName}
         footerText={settings?.footerText ?? ""}
-        publicEmail={publicEmail}
-        socialLinks={data.socialLinks}
+        footerConfig={data.footerConfig}
       />
     </>
   );

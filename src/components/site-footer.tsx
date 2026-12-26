@@ -1,26 +1,17 @@
 import Link from "next/link";
-import { Mail } from "lucide-react";
-import { SocialBrandIcon } from "./social-brand-icon";
-
-interface SocialLinkItem {
-  id: number;
-  platform: string;
-  label: string;
-  url: string;
-}
+import { ArrowUp } from "lucide-react";
+import { DEFAULT_FOOTER_CONFIG, type FooterConfig } from "@/lib/footer-config";
 
 interface SiteFooterProps {
   siteName: string;
   footerText: string;
-  publicEmail: string;
-  socialLinks: SocialLinkItem[];
+  footerConfig?: FooterConfig;
 }
 
 export function SiteFooter({
   siteName,
   footerText,
-  publicEmail,
-  socialLinks,
+  footerConfig = DEFAULT_FOOTER_CONFIG,
 }: SiteFooterProps) {
   return (
     <footer className="mt-auto border-t border-border bg-bg">
@@ -32,45 +23,29 @@ export function SiteFooter({
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-3 text-sm text-muted">
-          <div className="flex items-center gap-2">
-            {publicEmail ? (
-              <a
-                href={`mailto:${publicEmail}`}
-                aria-label={`Email ${publicEmail}`}
-                title={publicEmail}
-                className="group inline-flex h-10 w-10 items-center justify-center rounded-lg border border-transparent transition-[background-color,border-color] duration-150 hover:border-border-strong hover:bg-surface"
-              >
-                <Mail
-                  className="h-4 w-4 text-muted opacity-75 transition-[color,opacity] duration-150 group-hover:text-accent group-hover:opacity-100"
-                  strokeWidth={1.5}
-                  aria-hidden="true"
-                />
-              </a>
-            ) : null}
+        <nav
+          aria-label="Footer"
+          className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-muted"
+        >
+          {footerConfig.showPrivacy ? (
+            <Link
+              href="/privacy"
+              className="inline-flex min-h-10 items-center transition-colors duration-150 hover:text-fg md:min-h-0"
+            >
+              {footerConfig.privacyLabel || "Privacy"}
+            </Link>
+          ) : null}
 
-            {socialLinks.map((link) => (
-              <a
-                key={link.id}
-                href={link.url}
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label={link.label}
-                title={link.label}
-                className="group inline-flex h-10 w-10 items-center justify-center rounded-lg border border-transparent transition-[background-color,border-color] duration-150 hover:border-border-strong hover:bg-surface"
-              >
-                <SocialBrandIcon platform={link.platform} label={link.label} />
-              </a>
-            ))}
-          </div>
-
-          <Link
-            href="/privacy"
-            className="inline-flex h-10 items-center rounded-lg px-2.5 transition-colors duration-150 hover:bg-surface hover:text-fg"
-          >
-            Privacy
-          </Link>
-        </div>
+          {footerConfig.showBackToTop ? (
+            <a
+              href="#top"
+              className="inline-flex min-h-10 items-center gap-1 transition-colors duration-150 hover:text-fg md:min-h-0"
+            >
+              <span>{footerConfig.backToTopLabel || "Back to top"}</span>
+              <ArrowUp className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden="true" />
+            </a>
+          ) : null}
+        </nav>
       </div>
     </footer>
   );

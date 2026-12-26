@@ -19,29 +19,29 @@ import {
   testimonials,
   faqs,
 } from "@/db/schema";
+import { parseFooterConfig } from "@/lib/footer-config";
 
 export async function getPublicShellData() {
-  const [settingsRow] = await db
-    .select()
-    .from(siteSettings)
-    .where(eq(siteSettings.id, 1));
-
-  const navRows = await db
-    .select()
-    .from(navItems)
-    .where(eq(navItems.isVisible, true))
-    .orderBy(asc(navItems.sortOrder), asc(navItems.id));
-
-  const socialRows = await db
-    .select()
-    .from(socialLinks)
-    .where(eq(socialLinks.isVisible, true))
-    .orderBy(asc(socialLinks.sortOrder), asc(socialLinks.id));
+  const [[settingsRow], navRows, socialRows, [footerSection]] = await Promise.all([
+    db.select().from(siteSettings).where(eq(siteSettings.id, 1)),
+    db
+      .select()
+      .from(navItems)
+      .where(eq(navItems.isVisible, true))
+      .orderBy(asc(navItems.sortOrder), asc(navItems.id)),
+    db
+      .select()
+      .from(socialLinks)
+      .where(eq(socialLinks.isVisible, true))
+      .orderBy(asc(socialLinks.sortOrder), asc(socialLinks.id)),
+    db.select().from(sections).where(eq(sections.key, "footer")),
+  ]);
 
   return {
     settings: settingsRow ?? null,
     navItems: navRows,
     socialLinks: socialRows,
+    footerConfig: parseFooterConfig(footerSection?.subheading),
   };
 }
 

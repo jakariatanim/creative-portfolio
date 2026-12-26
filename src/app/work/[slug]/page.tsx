@@ -213,8 +213,7 @@ async function WorkDetail({ params }: { params: Promise<{ slug: string }> }) {
       <SiteFooter
         siteName={siteName}
         footerText={shell.settings?.footerText ?? ""}
-        publicEmail={shell.settings?.publicEmail ?? ""}
-        socialLinks={shell.socialLinks}
+        footerConfig={shell.footerConfig}
       />
     </>
   );

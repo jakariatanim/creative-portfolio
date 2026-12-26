@@ -76,8 +76,7 @@ async function PrivacyContent() {
       <SiteFooter
         siteName={siteName}
         footerText={shell.settings?.footerText ?? ""}
-        publicEmail={publicEmail}
-        socialLinks={shell.socialLinks}
+        footerConfig={shell.footerConfig}
       />
     </>
   );
