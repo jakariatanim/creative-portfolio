@@ -879,6 +879,7 @@ export function VisualEditor({ username }: { username: string }) {
               {(() => {
                 const frame = parseHeroFrame(data.hero.showreelDuration);
                 const imgSrc = String(data.hero.avatarUrl || "/demo-hero.jpg");
+                const isPortrait = frame.aspect === "portrait";
                 const updateFrame = (next: HeroImageFrame) => {
                   setData((prev) => ({
                     ...prev,
@@ -898,6 +899,8 @@ export function VisualEditor({ username }: { username: string }) {
                       }
                     }}
                     className={`group relative rounded-2xl border border-border bg-surface p-2 text-left select-none ${
+                      isPortrait ? "mx-auto max-w-[390px] lg:ml-auto lg:mr-0" : "w-full"
+                    } ${
                       data.hero.showreelVisible === false ? "opacity-40" : ""
                     } ${selectRing(selected.kind === "hero-media")}`}
                   >
@@ -941,6 +944,16 @@ export function VisualEditor({ username }: { username: string }) {
                           transformOrigin: `${frame.x}% ${frame.y}%`,
                         }}
                       />
+                      {frame.softFade ? (
+                        <div
+                          aria-hidden="true"
+                          className="pointer-events-none absolute inset-0"
+                          style={{
+                            background:
+                              "linear-gradient(to top, var(--bg) 0%, transparent 32%), radial-gradient(circle at 50% 42%, transparent 58%, var(--bg) 100%)",
+                          }}
+                        />
+                      ) : null}
                       <span className="pointer-events-none absolute left-2.5 top-2.5 rounded-md bg-bg/80 px-2 py-1 font-mono text-[10px] text-fg opacity-0 transition-opacity group-hover:opacity-100 tabular-nums">
                         Drag to move · {frame.x}%, {frame.y}% · {frame.height}px
                       </span>
@@ -1581,10 +1594,46 @@ export function VisualEditor({ username }: { username: string }) {
                       onUploaded={(url) =>
                         setData((p) => ({
                           ...p,
-                          hero: { ...p.hero, avatarUrl: url, showreelVisible: true },
+                          hero: {
+                            ...p.hero,
+                            avatarUrl: url,
+                            showreelVisible: true,
+                            showreelDuration: serializeHeroFrame({
+                              ...frame,
+                              x: 50,
+                              y: 22,
+                              scale: 1,
+                              aspect: "portrait",
+                              height: 420,
+                            }),
+                          },
                         }))
                       }
                     />
+                  </div>
+                  <div className="grid grid-cols-2 gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setFrame({ ...frame, aspect: "portrait", height: 420 })}
+                      className={`h-8 rounded-lg border text-xs cursor-pointer ${
+                        frame.aspect === "portrait"
+                          ? "border-accent bg-accent-soft text-accent"
+                          : "border-border bg-bg text-muted"
+                      }`}
+                    >
+                      Portrait (4:5)
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setFrame({ ...frame, aspect: "wide", height: 340 })}
+                      className={`h-8 rounded-lg border text-xs cursor-pointer ${
+                        frame.aspect === "wide"
+                          ? "border-accent bg-accent-soft text-accent"
+                          : "border-border bg-bg text-muted"
+                      }`}
+                    >
+                      Wide (16:9)
+                    </button>
                   </div>
                   <div className="space-y-1.5">
                     <div className="flex items-center justify-between text-xs text-muted tabular-nums">
@@ -1601,9 +1650,14 @@ export function VisualEditor({ username }: { username: string }) {
                       className="w-full accent-accent"
                     />
                   </div>
+                  <ToggleField
+                    label="Soft edge fade (blends background)"
+                    checked={frame.softFade}
+                    onChange={(v) => setFrame({ ...frame, softFade: v })}
+                  />
                   <button
                     type="button"
-                    onClick={() => setFrame({ x: 50, y: 50, scale: 1, height: 360 })}
+                    onClick={() => setFrame({ x: 50, y: 22, scale: 1, height: 420, aspect: frame.aspect, softFade: frame.softFade })}
                     className="bento-btn-secondary h-8 w-full text-xs cursor-pointer"
                   >
                     Center &amp; default size

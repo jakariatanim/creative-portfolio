@@ -425,14 +425,17 @@ async function HomeContent() {
               </div>
 
               {hero.showreelVisible ? (
-                <div className="bento-card overflow-hidden p-2 lg:col-span-6">
+                <div className="lg:col-span-6">
                   {(() => {
                     const frame = parseHeroFrame(hero.showreelDuration);
                     const imgSrc = hero.avatarUrl || "/demo-hero.jpg";
+                    const isPortrait = frame.aspect === "portrait";
                     return (
                       <div
-                        className="relative w-full overflow-hidden rounded-xl border border-border bg-bg"
-                        style={{ height: `clamp(240px, 42vw, ${frame.height}px)` }}
+                        className={`relative overflow-hidden rounded-2xl border border-border bg-surface ${
+                          isPortrait ? "mx-auto max-w-[390px] lg:ml-auto lg:mr-0" : "w-full"
+                        }`}
+                        style={{ height: `clamp(260px, 52vw, ${frame.height}px)` }}
                       >
                         {/* eslint-disable-next-line @next/next/no-img-element */}
                         <img
@@ -445,6 +448,16 @@ async function HomeContent() {
                             transformOrigin: `${frame.x}% ${frame.y}%`,
                           }}
                         />
+                        {frame.softFade ? (
+                          <div
+                            aria-hidden="true"
+                            className="pointer-events-none absolute inset-0"
+                            style={{
+                              background:
+                                "linear-gradient(to top, var(--bg) 0%, transparent 32%), radial-gradient(circle at 50% 42%, transparent 58%, var(--bg) 100%)",
+                            }}
+                          />
+                        ) : null}
                       </div>
                     );
                   })()}
