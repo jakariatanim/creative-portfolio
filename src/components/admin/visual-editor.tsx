@@ -2226,7 +2226,6 @@ export function VisualEditor({ username }: { username: string }) {
             <UploadButton folder="creative-portfolio/images" label="Upload image" onUploaded={(url) => updateLocalRow("projects", row.id, { coverUrl: url })} />
           </div>
           <ToggleField label="Visible on site" checked={Boolean(row.isVisible)} onChange={(v) => updateLocalRow("projects", row.id, { isVisible: v })} />
-          <ToggleField label="Mark as Practice / Concept" checked={Boolean(row.isPractice)} onChange={(v) => updateLocalRow("projects", row.id, { isPractice: v })} />
           <div className="flex gap-2">
             <button type="button" onClick={() => void moveRow("projects", data.projects, idx, -1)} className="bento-btn-secondary flex h-8 flex-1 items-center justify-center gap-1 text-xs cursor-pointer"><ArrowUp className="h-3.5 w-3.5" strokeWidth={1.5} /> Earlier</button>
             <button type="button" onClick={() => void moveRow("projects", data.projects, idx, 1)} className="bento-btn-secondary flex h-8 flex-1 items-center justify-center gap-1 text-xs cursor-pointer"><ArrowDown className="h-3.5 w-3.5" strokeWidth={1.5} /> Later</button>

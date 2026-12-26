@@ -326,7 +326,6 @@ export function PortfolioSection({
               </div>
               <div className="flex shrink-0 items-center gap-4 pl-10 font-mono text-xs text-muted sm:pl-0 tabular-nums">
                 <span>{project.categoryName}</span>
-                {project.isPractice ? <span>Concept</span> : null}
                 <ArrowUpRight className="h-4 w-4 text-muted transition-colors duration-150 group-hover:text-accent" strokeWidth={1.5} aria-hidden="true" />
               </div>
             </button>
@@ -348,7 +347,7 @@ export function PortfolioSection({
               <div className="flex flex-1 flex-col p-5">
                 <div className="mb-2 flex items-center justify-between gap-2 font-mono text-xs text-muted tabular-nums">
                   <span>{project.categoryName}</span>
-                  <span>{project.isPractice ? "Concept" : project.duration || project.format}</span>
+                  <span>{project.duration || project.format}</span>
                 </div>
 
                 <div className="flex items-start justify-between gap-3">
