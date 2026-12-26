@@ -1710,7 +1710,16 @@ export function VisualEditor({ username }: { username: string }) {
       if (!row) return null;
       return (
         <div className="space-y-4">
-          <p className="font-mono text-xs text-accent">Project Inspector</p>
+          <div className="flex items-center justify-between gap-2">
+            <p className="font-mono text-xs text-accent">Case Study Editor</p>
+            <Link
+              href={`/work/${String(row.slug)}`}
+              target="_blank"
+              className="inline-flex items-center gap-1 text-xs text-muted hover:text-fg"
+            >
+              Open page <ExternalLink className="h-3 w-3" strokeWidth={1.5} aria-hidden="true" />
+            </Link>
+          </div>
           <TextField label="Title" value={String(row.title ?? "")} onChange={(v) => updateLocalRow("projects", row.id, { title: v })} />
           <TextField label="Slug" value={String(row.slug ?? "")} onChange={(v) => updateLocalRow("projects", row.id, { slug: v })} />
           <div className="space-y-1.5">
@@ -1752,8 +1761,15 @@ export function VisualEditor({ username }: { username: string }) {
             </div>
           </div>
           <TextField label="Summary" multiline value={String(row.summary ?? "")} onChange={(v) => updateLocalRow("projects", row.id, { summary: v })} />
+          <div className="grid grid-cols-2 gap-2">
+            <TextField label="Client" value={String(row.clientName ?? "")} onChange={(v) => updateLocalRow("projects", row.id, { clientName: v })} />
+            <TextField label="Role" value={String(row.role ?? "")} onChange={(v) => updateLocalRow("projects", row.id, { role: v })} />
+          </div>
           <TextField label="Tools used" value={String(row.toolsUsed ?? "")} onChange={(v) => updateLocalRow("projects", row.id, { toolsUsed: v })} />
-          <TextField label="Duration (blank to hide)" value={String(row.duration ?? "")} placeholder="00:48" onChange={(v) => updateLocalRow("projects", row.id, { duration: v })} />
+          <div className="grid grid-cols-2 gap-2">
+            <TextField label="Duration" value={String(row.duration ?? "")} placeholder="00:48" onChange={(v) => updateLocalRow("projects", row.id, { duration: v })} />
+            <TextField label="Campaign length" value={String(row.campaignDuration ?? "")} placeholder="14 days" onChange={(v) => updateLocalRow("projects", row.id, { campaignDuration: v })} />
+          </div>
           <TextField label="YouTube Unlisted URL" value={String(row.youtubeUrl ?? "")} onChange={(v) => updateLocalRow("projects", row.id, { youtubeUrl: v })} />
           <div className="space-y-2">
             <TextField label="Cover image URL" value={String(row.coverUrl ?? "")} onChange={(v) => updateLocalRow("projects", row.id, { coverUrl: v })} />
@@ -1762,6 +1778,8 @@ export function VisualEditor({ username }: { username: string }) {
           <TextField label="Problem" multiline value={String(row.problem ?? "")} onChange={(v) => updateLocalRow("projects", row.id, { problem: v })} />
           <TextField label="Solution" multiline value={String(row.solution ?? "")} onChange={(v) => updateLocalRow("projects", row.id, { solution: v })} />
           <TextField label="Result" multiline value={String(row.result ?? "")} onChange={(v) => updateLocalRow("projects", row.id, { result: v })} />
+          <TextField label="Practice badge label" value={String(row.practiceLabel ?? "Practice / Concept")} onChange={(v) => updateLocalRow("projects", row.id, { practiceLabel: v })} />
+          <TextField label="External link" value={String(row.externalUrl ?? "")} onChange={(v) => updateLocalRow("projects", row.id, { externalUrl: v })} />
           <ToggleField label="Visible on site" checked={Boolean(row.isVisible)} onChange={(v) => updateLocalRow("projects", row.id, { isVisible: v })} />
           <ToggleField label="Mark as Practice / Concept" checked={Boolean(row.isPractice)} onChange={(v) => updateLocalRow("projects", row.id, { isPractice: v })} />
           <div className="flex gap-2">
