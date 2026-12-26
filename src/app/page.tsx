@@ -201,13 +201,15 @@ async function HomeContent() {
 
           <div className="grid gap-4 lg:grid-cols-12">
             {hasBio ? (
-              <div className="bento-card p-6 lg:col-span-5">
-                <h3 className="font-display text-xl text-fg">Background</h3>
-                <p className="mt-3 text-sm leading-relaxed text-fg-secondary">
-                  {settings?.bio}
-                </p>
+              <div className="bento-card flex flex-col justify-between p-6 lg:col-span-5">
+                <div>
+                  <h3 className="font-display text-xl text-fg">Background</h3>
+                  <p className="mt-3 text-sm leading-relaxed text-fg-secondary">
+                    {settings?.bio}
+                  </p>
+                </div>
                 {settings?.location ? (
-                  <p className="mt-5 font-mono text-xs text-muted">
+                  <p className="mt-6 font-mono text-xs text-muted">
                     {settings.location}
                   </p>
                 ) : null}
@@ -232,56 +234,100 @@ async function HomeContent() {
               </div>
             ) : null}
 
-            {hasEdu ? (
-              <div className="bento-card-sm p-6 md:col-span-1 lg:col-span-6">
-                <h3 className="font-display text-lg text-fg">Education</h3>
-                <div className="mt-4 divide-y divide-border">
-                  {data.education.map((edu) => (
-                    <div key={edu.id} className="py-3 first:pt-0 last:pb-0">
-                      <p className="text-sm font-medium text-fg">{edu.degree}</p>
-                      <p className="mt-0.5 text-sm text-muted">{edu.institution}</p>
-                      {edu.period ? (
-                        <p className="mt-1 font-mono text-xs text-muted tabular-nums">
-                          {edu.period}
-                        </p>
-                      ) : null}
-                    </div>
-                  ))}
-                </div>
-              </div>
-            ) : null}
+            {(() => {
+              const eduWide = data.education.length >= 3 || !hasCerts;
+              const certWide = data.certifications.length >= 3 || !hasEdu;
+              const bothHalf = !eduWide && !certWide;
 
-            {hasCerts ? (
-              <div className="bento-card-sm p-6 md:col-span-1 lg:col-span-6">
-                <h3 className="font-display text-lg text-fg">Certifications</h3>
-                <div className="mt-4 divide-y divide-border">
-                  {data.certifications.map((cert) => (
-                    <div key={cert.id} className="py-3 first:pt-0 last:pb-0">
-                      <div className="flex items-baseline justify-between gap-2">
-                        <p className="text-sm font-medium text-fg">{cert.title}</p>
-                        {cert.issueYear ? (
-                          <span className="shrink-0 font-mono text-xs text-muted tabular-nums">
-                            {cert.issueYear}
-                          </span>
-                        ) : null}
+              return (
+                <>
+                  {hasEdu ? (
+                    <div
+                      className={`bento-card-sm p-6 ${
+                        bothHalf ? "md:col-span-1 lg:col-span-6" : "lg:col-span-12"
+                      }`}
+                    >
+                      <h3 className="font-display text-lg text-fg">Education</h3>
+                      <div
+                        className={
+                          eduWide
+                            ? "mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
+                            : "mt-4 divide-y divide-border"
+                        }
+                      >
+                        {data.education.map((edu) => (
+                          <div
+                            key={edu.id}
+                            className={
+                              eduWide
+                                ? "rounded-lg border border-border bg-bg p-4"
+                                : "py-3 first:pt-0 last:pb-0"
+                            }
+                          >
+                            <p className="text-sm font-medium text-fg">{edu.degree}</p>
+                            <p className="mt-0.5 text-sm text-muted">{edu.institution}</p>
+                            {edu.period ? (
+                              <p className="mt-1 font-mono text-xs text-muted tabular-nums">
+                                {edu.period}
+                              </p>
+                            ) : null}
+                          </div>
+                        ))}
                       </div>
-                      <p className="mt-0.5 text-sm text-muted">{cert.issuer}</p>
-                      {cert.credentialUrl ? (
-                        <a
-                          href={cert.credentialUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="mt-1 inline-flex items-center gap-1 text-xs text-accent hover:underline"
-                        >
-                          View credential
-                          <ArrowUpRight className="h-3 w-3" strokeWidth={1.5} aria-hidden="true" />
-                        </a>
-                      ) : null}
                     </div>
-                  ))}
-                </div>
-              </div>
-            ) : null}
+                  ) : null}
+
+                  {hasCerts ? (
+                    <div
+                      className={`bento-card-sm p-6 ${
+                        bothHalf ? "md:col-span-1 lg:col-span-6" : "lg:col-span-12"
+                      }`}
+                    >
+                      <h3 className="font-display text-lg text-fg">Certifications</h3>
+                      <div
+                        className={
+                          certWide
+                            ? "mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
+                            : "mt-4 divide-y divide-border"
+                        }
+                      >
+                        {data.certifications.map((cert) => (
+                          <div
+                            key={cert.id}
+                            className={
+                              certWide
+                                ? "rounded-lg border border-border bg-bg p-4"
+                                : "py-3 first:pt-0 last:pb-0"
+                            }
+                          >
+                            <div className="flex items-baseline justify-between gap-2">
+                              <p className="text-sm font-medium text-fg">{cert.title}</p>
+                              {cert.issueYear ? (
+                                <span className="shrink-0 font-mono text-xs text-muted tabular-nums">
+                                  {cert.issueYear}
+                                </span>
+                              ) : null}
+                            </div>
+                            <p className="mt-0.5 text-sm text-muted">{cert.issuer}</p>
+                            {cert.credentialUrl ? (
+                              <a
+                                href={cert.credentialUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="mt-1 inline-flex items-center gap-1 text-xs text-accent hover:underline"
+                              >
+                                View credential
+                                <ArrowUpRight className="h-3 w-3" strokeWidth={1.5} aria-hidden="true" />
+                              </a>
+                            ) : null}
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  ) : null}
+                </>
+              );
+            })()}
           </div>
         </section>
       );
@@ -324,7 +370,7 @@ async function HomeContent() {
                 ) : null}
               </div>
 
-              <div className="space-y-3 border-t border-border pt-6">
+              <div className="space-y-4 border-t border-border pt-6">
                 {publicEmail ? (
                   <a
                     href={`mailto:${publicEmail}`}
@@ -333,20 +379,33 @@ async function HomeContent() {
                     {publicEmail}
                   </a>
                 ) : null}
-                <div className="flex flex-wrap gap-x-5 gap-y-2 text-sm text-muted">
-                  {data.socialLinks.map((link) => (
-                    <a
-                      key={link.id}
-                      href={link.url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex min-h-11 items-center gap-1 transition-colors duration-150 hover:text-fg md:min-h-0"
-                    >
-                      {link.label}
-                      <ArrowUpRight className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden="true" />
-                    </a>
-                  ))}
-                </div>
+                {settings?.whatsappEnabled && settings.whatsappNumber ? (
+                  <a
+                    href={`https://wa.me/${settings.whatsappNumber.replace(/[^\d]/g, "")}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 text-sm text-accent hover:underline"
+                  >
+                    WhatsApp ({settings.whatsappNumber})
+                    <ArrowUpRight className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden="true" />
+                  </a>
+                ) : null}
+                {data.socialLinks.length > 0 ? (
+                  <div className="grid grid-cols-2 gap-2.5 pt-1 sm:grid-cols-3">
+                    {data.socialLinks.map((link) => (
+                      <a
+                        key={link.id}
+                        href={link.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="bento-card-sm inline-flex min-h-11 items-center justify-between gap-2 px-3.5 py-2 text-xs text-fg-secondary transition-colors duration-150 hover:border-border-strong hover:text-fg"
+                      >
+                        <span className="truncate">{link.label}</span>
+                        <ArrowUpRight className="h-3.5 w-3.5 shrink-0 text-muted" strokeWidth={1.5} aria-hidden="true" />
+                      </a>
+                    ))}
+                  </div>
+                ) : null}
               </div>
             </div>
 

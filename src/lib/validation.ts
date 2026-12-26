@@ -67,7 +67,7 @@ export const heroSchema = z.object({
 
 export const sectionUpdateSchema = z.object({
   heading: z.string().trim().min(1).max(120),
-  subheading: z.string().trim().max(320).default(""),
+  subheading: z.string().trim().max(4000).default(""),
   sortOrder: z.number().int().min(0).max(1000).optional(),
   isVisible: z.boolean().optional(),
 });

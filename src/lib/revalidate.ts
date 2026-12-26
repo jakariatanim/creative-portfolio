@@ -1,7 +1,8 @@
-import { revalidatePath } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
 
 export function revalidatePublicSite(slug?: string) {
   try {
+    revalidateTag("site-settings", "max");
     revalidatePath("/");
     revalidatePath("/privacy");
     revalidatePath("/work/[slug]", "page");

@@ -36,14 +36,41 @@ export async function PUT(
     );
   }
 
-  const [item] = await db
-    .update(sections)
-    .set({
-      ...parsed.data,
-      updatedAt: new Date().toISOString(),
-    })
-    .where(eq(sections.key, key))
-    .returning();
+  const now = new Date().toISOString();
+  let item;
+
+  if (key === "privacy") {
+    const [upserted] = await db
+      .insert(sections)
+      .values({
+        key: "privacy",
+        heading: parsed.data.heading,
+        subheading: parsed.data.subheading,
+        sortOrder: 99,
+        isVisible: false,
+        updatedAt: now,
+      })
+      .onConflictDoUpdate({
+        target: sections.key,
+        set: {
+          heading: parsed.data.heading,
+          subheading: parsed.data.subheading,
+          updatedAt: now,
+        },
+      })
+      .returning();
+    item = upserted;
+  } else {
+    const [updated] = await db
+      .update(sections)
+      .set({
+        ...parsed.data,
+        updatedAt: now,
+      })
+      .where(eq(sections.key, key))
+      .returning();
+    item = updated;
+  }
 
   if (!item) {
     return NextResponse.json({ error: "Section not found" }, { status: 404 });

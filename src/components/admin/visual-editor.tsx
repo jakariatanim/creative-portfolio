@@ -42,6 +42,8 @@ type SectionTab =
   | "about"
   | "faq"
   | "contact"
+  | "footer"
+  | "privacy"
   | "inbox"
   | "settings"
   | "account";
@@ -86,6 +88,8 @@ const LEFT_SECTIONS: { key: SectionTab; label: string; icon: typeof Sparkles; gr
   { key: "about", label: "About & Tools", icon: Wrench, group: "canvas" },
   { key: "faq", label: "FAQ", icon: HelpCircle, group: "canvas" },
   { key: "contact", label: "Contact", icon: Mail, group: "canvas" },
+  { key: "footer", label: "Footer", icon: Navigation, group: "canvas" },
+  { key: "privacy", label: "Privacy Policy", icon: Shield, group: "canvas" },
   { key: "inbox", label: "Inbox", icon: Inbox, group: "system" },
   { key: "settings", label: "Settings", icon: Settings, group: "system" },
   { key: "account", label: "Account", icon: Shield, group: "system" },
@@ -308,6 +312,8 @@ export function VisualEditor({ username }: { username: string }) {
     else if (tab === "about") setSelected({ kind: "about-bio" });
     else if (tab === "faq") setSelected({ kind: "section-meta" });
     else if (tab === "contact") setSelected({ kind: "section-meta" });
+    else if (tab === "footer") setSelected({ kind: "footer-info" });
+    else if (tab === "privacy") setSelected({ kind: "privacy-editor" });
     else setSelected({ kind: tab });
   }
 
@@ -342,6 +348,25 @@ export function VisualEditor({ username }: { username: string }) {
         setSavedData((prev) => ({ ...prev, hero: { ...data.hero } }));
       }
       showToast(res.ok ? "ok" : "err", res.ok ? "Hero saved" : json.error || "Save failed");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function savePrivacy(heading: string, body: string) {
+    setSaving(true);
+    try {
+      const res = await fetch("/api/admin/sections/privacy", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ heading, subheading: body, isVisible: false }),
+      });
+      if (res.ok) {
+        await loadAll();
+        showToast("ok", "Privacy policy saved");
+      } else {
+        showToast("err", "Save failed");
+      }
     } finally {
       setSaving(false);
     }
@@ -1269,8 +1294,20 @@ export function VisualEditor({ username }: { username: string }) {
     }
 
     if (activeTab === "about") {
+      const meta = sectionOf("about");
       return (
         <div className="mx-auto max-w-5xl space-y-6 p-6">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <button
+              type="button"
+              onClick={() => setSelected({ kind: "section-meta" })}
+              className={`rounded-xl px-2 py-1 text-left cursor-pointer ${selectRing(selected.kind === "section-meta")}`}
+            >
+              <h2 className="font-display text-2xl text-fg">{meta?.heading || "About & Tools"}</h2>
+              <p className="text-xs text-muted">{meta?.subheading || "Click to edit section heading"}</p>
+            </button>
+          </div>
+
           <button
             type="button"
             onClick={() => setSelected({ kind: "about-bio" })}
@@ -1426,6 +1463,99 @@ export function VisualEditor({ username }: { username: string }) {
       );
     }
 
+    if (activeTab === "footer") {
+      return (
+        <div className="mx-auto max-w-4xl space-y-6 p-6">
+          <p className="font-mono text-xs text-muted">
+            Click footer text, email, or any social link to edit
+          </p>
+          <div className="bento-card flex flex-col gap-5 p-6 md:flex-row md:items-center md:justify-between">
+            <button
+              type="button"
+              onClick={() => setSelected({ kind: "footer-info" })}
+              className={`rounded-xl p-2 text-left cursor-pointer ${selectRing(selected.kind === "footer-info")}`}
+            >
+              <p className="font-display text-base text-fg">
+                {String(data.settings.siteName || "Your Name")}
+              </p>
+              <p className="mt-1 text-xs text-muted">
+                {String(data.settings.footerText || "Freelance creative portfolio")}
+              </p>
+              {data.settings.publicEmail ? (
+                <p className="mt-1 text-xs text-accent">
+                  {String(data.settings.publicEmail)}
+                </p>
+              ) : null}
+            </button>
+
+            <div className="flex flex-wrap items-center gap-2">
+              {data.socialLinks.map((s) => (
+                <button
+                  key={s.id}
+                  type="button"
+                  onClick={() => setSelected({ kind: "social", id: s.id })}
+                  className={`inline-flex items-center gap-1 rounded-lg border border-border bg-bg px-3 py-1.5 text-xs text-fg cursor-pointer ${
+                    s.isVisible === false ? "opacity-45 line-through" : ""
+                  } ${selectRing(selected.kind === "social" && selected.id === s.id)}`}
+                >
+                  {String(s.label)}
+                  <ArrowUpRight className="h-3 w-3 text-muted" strokeWidth={1.5} aria-hidden="true" />
+                </button>
+              ))}
+              <button
+                type="button"
+                onClick={() =>
+                  void createRow(
+                    "social-links",
+                    { platform: "website", label: "New Link", url: "https://example.com", sortOrder: data.socialLinks.length + 1, isVisible: true },
+                    "social",
+                  )
+                }
+                className="inline-flex h-8 items-center gap-1 rounded-lg border border-dashed border-border-strong px-2.5 text-xs text-muted hover:text-fg cursor-pointer"
+              >
+                <Plus className="h-3.5 w-3.5" strokeWidth={1.5} /> Add link
+              </button>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    if (activeTab === "privacy") {
+      const pRow = sectionOf("privacy");
+      const heading = pRow?.heading || "Privacy policy";
+      const body =
+        pRow?.subheading ||
+        "This portfolio collects only the details you submit through the contact form (name, email address, and project message) solely to reply to your inquiry.\n\nVideos use privacy-enhanced YouTube embeds (youtube-nocookie.com) that load only after you click play. Your theme choice is stored locally in your browser.\n\nTo remove a message you submitted, contact the email address listed on the home page or footer.";
+
+      return (
+        <div className="mx-auto max-w-3xl space-y-6 p-6">
+          <div className="flex items-center justify-between gap-3">
+            <p className="font-mono text-xs text-muted">
+              Click the policy card to edit heading and paragraphs
+            </p>
+            <Link
+              href="/privacy"
+              target="_blank"
+              className="inline-flex items-center gap-1 text-xs text-accent hover:underline"
+            >
+              Open /privacy <ExternalLink className="h-3 w-3" strokeWidth={1.5} aria-hidden="true" />
+            </Link>
+          </div>
+          <button
+            type="button"
+            onClick={() => setSelected({ kind: "privacy-editor" })}
+            className={`bento-card block w-full space-y-4 p-6 text-left cursor-pointer ${selectRing(selected.kind === "privacy-editor")}`}
+          >
+            <h2 className="font-display text-2xl text-fg">{heading}</h2>
+            <p className="whitespace-pre-line text-sm leading-relaxed text-fg-secondary">
+              {body}
+            </p>
+          </button>
+        </div>
+      );
+    }
+
     // contact
     const meta = sectionOf("contact");
     return (
@@ -1441,7 +1571,10 @@ export function VisualEditor({ username }: { username: string }) {
 
         <div className="bento-card space-y-4 p-6">
           <div className="flex items-center justify-between">
-            <h3 className="font-display text-base text-fg">Social links</h3>
+            <div>
+              <h3 className="font-display text-base text-fg">Social links (optional · 3 per row)</h3>
+              <p className="text-xs text-muted">Hide all to remove social links from Contact</p>
+            </div>
             <button
               type="button"
               onClick={() =>
@@ -1456,16 +1589,18 @@ export function VisualEditor({ username }: { username: string }) {
               <Plus className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden="true" /> Add social
             </button>
           </div>
-          <div className="flex flex-wrap gap-2">
+          <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
             {data.socialLinks.map((s) => (
               <button
                 key={s.id}
                 type="button"
                 onClick={() => setSelected({ kind: "social", id: s.id })}
-                className={`inline-flex items-center gap-1.5 rounded-lg border border-border bg-bg px-3 py-2 text-xs text-fg cursor-pointer ${selectRing(selected.kind === "social" && selected.id === s.id)}`}
+                className={`inline-flex items-center justify-between gap-1.5 rounded-lg border border-border bg-bg px-3 py-2 text-xs text-fg cursor-pointer ${
+                  s.isVisible === false ? "opacity-45 line-through" : ""
+                } ${selectRing(selected.kind === "social" && selected.id === s.id)}`}
               >
-                {String(s.label)}
-                <ArrowUpRight className="h-3 w-3 text-muted" strokeWidth={1.5} aria-hidden="true" />
+                <span className="truncate">{String(s.label)}</span>
+                <ArrowUpRight className="h-3 w-3 shrink-0 text-muted" strokeWidth={1.5} aria-hidden="true" />
               </button>
             ))}
           </div>
@@ -1476,6 +1611,82 @@ export function VisualEditor({ username }: { username: string }) {
 
   function renderInspector(): ReactNode {
     const k = selected.kind;
+
+    if (k === "footer-info") {
+      return (
+        <div className="space-y-4">
+          <p className="font-mono text-xs text-accent">Footer Inspector</p>
+          <TextField
+            label="Footer brand name"
+            value={String(data.settings.siteName ?? "")}
+            onChange={(v) => setData({ ...data, settings: { ...data.settings, siteName: v } })}
+          />
+          <TextField
+            label="Footer text"
+            multiline
+            value={String(data.settings.footerText ?? "")}
+            onChange={(v) => setData({ ...data, settings: { ...data.settings, footerText: v } })}
+          />
+          <TextField
+            label="Public email"
+            value={String(data.settings.publicEmail ?? "")}
+            onChange={(v) => setData({ ...data, settings: { ...data.settings, publicEmail: v } })}
+          />
+          <div className="flex gap-2">
+            <button type="button" onClick={resetSettings} className="bento-btn-secondary inline-flex h-9 items-center justify-center gap-1.5 px-3 text-xs cursor-pointer"><RotateCcw className="h-3.5 w-3.5" strokeWidth={1.5} /> Reset</button>
+            <SaveButton label="Save footer" saving={saving} saved={justSaved} onClick={() => void saveSettings()} />
+          </div>
+        </div>
+      );
+    }
+
+    if (k === "privacy-editor") {
+      const pRow = sectionOf("privacy");
+      const heading = pRow?.heading || "Privacy policy";
+      const body =
+        pRow?.subheading ||
+        "This portfolio collects only the details you submit through the contact form (name, email address, and project message) solely to reply to your inquiry.\n\nVideos use privacy-enhanced YouTube embeds (youtube-nocookie.com) that load only after you click play. Your theme choice is stored locally in your browser.\n\nTo remove a message you submitted, contact the email address listed on the home page or footer.";
+
+      const updatePrivacyLocal = (patch: Partial<SectionMeta>) => {
+        setData((prev) => {
+          const exists = prev.sections.some((s) => s.key === "privacy");
+          if (exists) {
+            return {
+              ...prev,
+              sections: prev.sections.map((s) => (s.key === "privacy" ? { ...s, ...patch } : s)),
+            };
+          }
+          return {
+            ...prev,
+            sections: [
+              ...prev.sections,
+              { key: "privacy", heading, subheading: body, sortOrder: 99, isVisible: false, ...patch },
+            ],
+          };
+        });
+      };
+
+      return (
+        <div className="space-y-4">
+          <p className="font-mono text-xs text-accent">Privacy Policy Inspector</p>
+          <TextField
+            label="Page title"
+            value={heading}
+            onChange={(v) => updatePrivacyLocal({ heading: v })}
+          />
+          <TextField
+            label="Policy paragraphs (separate with blank line)"
+            multiline
+            value={body}
+            onChange={(v) => updatePrivacyLocal({ subheading: v })}
+          />
+          <div className="flex gap-2">
+            <button type="button" onClick={() => resetSection("privacy")} className="bento-btn-secondary inline-flex h-9 items-center justify-center gap-1.5 px-3 text-xs cursor-pointer"><RotateCcw className="h-3.5 w-3.5" strokeWidth={1.5} /> Reset</button>
+            <SaveButton label="Save privacy" saving={saving} saved={justSaved} onClick={() => void savePrivacy(heading, body)} />
+          </div>
+        </div>
+      );
+    }
 
     if (k === "section-meta") {
       const s = sectionOf(activeTab);

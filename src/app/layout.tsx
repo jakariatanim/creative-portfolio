@@ -1,5 +1,9 @@
 import type { Metadata } from "next";
+import { cacheTag } from "next/cache";
 import { Inter, JetBrains_Mono, Space_Grotesk } from "next/font/google";
+import { eq } from "drizzle-orm";
+import { db } from "@/db";
+import { siteSettings } from "@/db/schema";
 import "./globals.css";
 
 const spaceGrotesk = Space_Grotesk({
@@ -20,14 +24,57 @@ const jetbrainsMono = JetBrains_Mono({
   weight: ["400", "500"],
 });
 
-export const metadata: Metadata = {
-  metadataBase: new URL(
+export async function generateMetadata(): Promise<Metadata> {
+  "use cache";
+  cacheTag("site-settings");
+  const baseUrl = new URL(
     process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000",
-  ),
-  title: "Jakaria Tanim — Video Editor, Graphic Designer & Meta Marketer",
-  description:
-    "Freelance portfolio showcasing Video Editing, Graphic Design, and Meta Marketing case studies.",
-};
+  );
+  let title = "Creative Portfolio — Video Editing, Graphic Design & Meta Marketing";
+  let description =
+    "Freelance portfolio showcasing Video Editing, Graphic Design, and Meta Marketing case studies.";
+
+  try {
+    const [settings] = await db
+      .select({
+        siteName: siteSettings.siteName,
+        headline: siteSettings.headline,
+        seoTitle: siteSettings.seoTitle,
+        seoDescription: siteSettings.seoDescription,
+      })
+      .from(siteSettings)
+      .where(eq(siteSettings.id, 1));
+
+    if (settings) {
+      title =
+        settings.seoTitle.trim() ||
+        (settings.headline.trim()
+          ? `${settings.siteName} — ${settings.headline}`
+          : settings.siteName);
+      if (settings.seoDescription.trim()) {
+        description = settings.seoDescription.trim();
+      }
+    }
+  } catch {
+    // Fallback cleanly if DB is unavailable at static build time
+  }
+
+  return {
+    metadataBase: baseUrl,
+    title,
+    description,
+    openGraph: {
+      title,
+      description,
+      type: "website",
+    },
+    twitter: {
+      card: "summary_large_image",
+      title,
+      description,
+    },
+  };
+}
 
 const themeInitScript = `
 (function() {
