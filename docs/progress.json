@@ -14,6 +14,9 @@
     },
     "4": {
       "status": "approved"
+    },
+    "5": {
+      "status": "in progress"
     }
   },
   "tasks": {
@@ -108,6 +111,26 @@
     "4.4": {
       "date": "2026-12-25",
       "evidence": "Added tests/contact-and-csv.test.mjs; ran live against next start (port 3005) — 8/8 PASS including DB-first save on email failure, honeypot, 401/403 guards, and CSV formula guard"
+    },
+    "5.1": {
+      "date": "2026-12-26",
+      "evidence": "Ran full E2E flow on next start (port 3006): login 200 -> create project 201 -> public /work/e2e-test-project 200 -> contact 200 -> admin inbox true -> cleanup -> logout 200 -> old cookie rejected 401"
+    },
+    "5.2": {
+      "date": "2026-12-26",
+      "evidence": "Ran Lighthouse mobile audit on next start (port 3007): Performance 96, SEO 100, Accessibility 100 (all >= 90)"
+    },
+    "5.3": {
+      "date": "2026-12-26",
+      "evidence": "Added security headers in next.config.ts (nosniff, DENY, strict-origin-when-cross-origin, Permissions-Policy), verified git history has zero .env/*.db secrets, and npm audit --omit=dev found 0 vulnerabilities"
+    },
+    "5.4": {
+      "date": "2026-12-26",
+      "evidence": "Created scripts/db-backup.mjs; exported 18 tables from local.db, migrated fresh backups/test-restore.db, restored all 18 tables and verified projects=9, services=4"
+    },
+    "5.5": {
+      "date": "2026-12-26",
+      "evidence": "Wrote complete README.md with features, architecture, local setup steps, scripts, and key decisions"
     }
   }
 }
