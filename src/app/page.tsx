@@ -363,6 +363,7 @@ async function HomeContent() {
     <>
       <SiteHeader
         logoText={settings?.logoText || siteName}
+        logoUrl={settings?.logoUrl || ""}
         navItems={data.navItems}
         ctaLabel={settings?.headerCtaLabel || "Contact"}
         ctaHref={settings?.headerCtaHref || "#contact"}
@@ -375,7 +376,22 @@ async function HomeContent() {
           <section className="studio-enter py-12 sm:py-16 lg:py-24">
             <div className="grid items-center gap-10 lg:grid-cols-12 lg:gap-12">
               <div className={hero.showreelVisible ? "lg:col-span-6" : "lg:col-span-9"}>
-                {hero.badgeVisible && hero.badgeText ? (
+                {hero.avatarVisible && hero.avatarUrl ? (
+                  <div className="mb-5 flex items-center gap-3">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={hero.avatarUrl}
+                      alt={siteName}
+                      className="h-12 w-12 rounded-full border border-border object-cover"
+                    />
+                    {hero.badgeVisible && hero.badgeText ? (
+                      <p className="inline-flex items-center gap-2 text-xs text-muted">
+                        <span className="h-1.5 w-1.5 rounded-full bg-accent" aria-hidden="true" />
+                        <span>{stripTrailingPeriod(hero.badgeText)}</span>
+                      </p>
+                    ) : null}
+                  </div>
+                ) : hero.badgeVisible && hero.badgeText ? (
                   <p className="mb-5 inline-flex items-center gap-2 text-xs text-muted">
                     <span className="h-1.5 w-1.5 rounded-full bg-accent" aria-hidden="true" />
                     <span>{stripTrailingPeriod(hero.badgeText)}</span>

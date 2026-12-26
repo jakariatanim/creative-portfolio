@@ -15,6 +15,7 @@ async function PrivacyContent() {
     <>
       <SiteHeader
         logoText={shell.settings?.logoText || siteName}
+        logoUrl={shell.settings?.logoUrl || ""}
         navItems={shell.navItems}
         ctaLabel={shell.settings?.headerCtaLabel || "Contact"}
         ctaHref={shell.settings?.headerCtaHref || "#contact"}
