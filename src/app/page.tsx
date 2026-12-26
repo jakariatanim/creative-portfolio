@@ -368,7 +368,12 @@ async function HomeContent() {
     },
 
     contact: ({ heading, subheading }) => {
-      const displaySub = subheading.trim().startsWith("{") ? "" : subheading;
+      const cfg = parseContactConfig(subheading);
+      const quickItems = [
+        { label: "Response time", value: cfg.responseTime },
+        { label: "Availability", value: cfg.availability },
+        { label: "Location", value: cfg.location },
+      ].filter((item) => item.value.trim().length > 0);
       return (
         <section id="contact" className="studio-section scroll-mt-20 border-t border-border">
           <div className="grid gap-8 lg:grid-cols-12">
@@ -377,10 +382,21 @@ async function HomeContent() {
                 <h2 className="font-display text-3xl text-fg sm:text-4xl">
                   {stripTrailingPeriod(heading)}
                 </h2>
-                {displaySub ? (
+                {cfg.introText ? (
                   <p className="mt-3 max-w-[44ch] text-sm leading-relaxed text-fg-secondary">
-                    {displaySub}
+                    {cfg.introText}
                   </p>
+                ) : null}
+
+                {quickItems.length > 0 ? (
+                  <dl className="mt-6 space-y-3 border-t border-border pt-5 text-sm">
+                    {quickItems.map((item) => (
+                      <div key={item.label} className="flex flex-col gap-0.5">
+                        <dt className="font-mono text-[11px] text-muted">{item.label}</dt>
+                        <dd className="text-fg-secondary">{item.value}</dd>
+                      </div>
+                    ))}
+                  </dl>
                 ) : null}
               </div>
 

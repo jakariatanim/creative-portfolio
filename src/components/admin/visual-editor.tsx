@@ -1574,10 +1574,6 @@ export function VisualEditor({ username }: { username: string }) {
     // contact
     const meta = sectionOf("contact");
     const contactCfg = parseContactConfig(meta?.subheading);
-    const displaySubheading =
-      typeof meta?.subheading === "string" && meta.subheading.trim().startsWith("{")
-        ? ""
-        : meta?.subheading || "";
     return (
       <div className="mx-auto max-w-4xl space-y-6 p-6">
         <button
@@ -1586,11 +1582,23 @@ export function VisualEditor({ username }: { username: string }) {
           className={`bento-card block w-full p-6 text-left cursor-pointer ${selectRing(selected.kind === "section-meta")}`}
         >
           <h2 className="font-display text-2xl text-fg">{meta?.heading || "Start a project"}</h2>
-          {displaySubheading ? (
-            <p className="mt-1 text-sm text-fg-secondary">{displaySubheading}</p>
-          ) : (
-            <p className="mt-1 text-xs text-muted">Click to edit section heading</p>
-          )}
+          <p className="mt-1 text-xs text-muted">Click to edit section heading</p>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setSelected({ kind: "contact-info" })}
+          className={`bento-card block w-full space-y-2 p-6 text-left cursor-pointer ${selectRing(selected.kind === "contact-info")}`}
+        >
+          <p className="font-mono text-xs text-accent">Quick Info &amp; Intro</p>
+          {contactCfg.introText ? (
+            <p className="text-sm text-fg-secondary">{contactCfg.introText}</p>
+          ) : null}
+          <div className="grid gap-1 pt-1 text-xs text-muted">
+            <p><span className="text-fg">Response time:</span> {contactCfg.responseTime || "Hidden"}</p>
+            <p><span className="text-fg">Availability:</span> {contactCfg.availability || "Hidden"}</p>
+            <p><span className="text-fg">Location:</span> {contactCfg.location || "Hidden"}</p>
+          </div>
         </button>
 
         <button
@@ -1721,6 +1729,60 @@ export function VisualEditor({ username }: { username: string }) {
                 await saveHero();
                 await saveSettings();
               }}
+            />
+          </div>
+        </div>
+      );
+    }
+
+    if (k === "contact-info") {
+      const s = sectionOf("contact");
+      const cfg = parseContactConfig(s?.subheading);
+      const setCfg = (patch: Partial<typeof cfg>) => {
+        const next = { ...cfg, ...patch };
+        updateLocalSection("contact", { subheading: serializeContactConfig(next) });
+      };
+      return (
+        <div className="space-y-4">
+          <p className="font-mono text-xs text-accent">Quick Info Inspector</p>
+          <TextField
+            label="Intro text"
+            multiline
+            value={cfg.introText}
+            onChange={(v) => setCfg({ introText: v })}
+          />
+          <TextField
+            label="Response time"
+            value={cfg.responseTime}
+            placeholder="Usually within 24 hours"
+            onChange={(v) => setCfg({ responseTime: v })}
+          />
+          <TextField
+            label="Availability"
+            value={cfg.availability}
+            placeholder="Open for freelance & monthly retainers"
+            onChange={(v) => setCfg({ availability: v })}
+          />
+          <TextField
+            label="Location"
+            value={cfg.location}
+            placeholder="Bangladesh (GMT+6) · Remote worldwide"
+            onChange={(v) => setCfg({ location: v })}
+          />
+          <p className="text-xs text-muted">Leave any field blank to hide that line on the live site.</p>
+          <div className="flex gap-2">
+            <button
+              type="button"
+              onClick={() => resetSection("contact")}
+              className="bento-btn-secondary inline-flex h-9 items-center justify-center gap-1.5 px-3 text-xs cursor-pointer"
+            >
+              <RotateCcw className="h-3.5 w-3.5" strokeWidth={1.5} /> Reset
+            </button>
+            <SaveButton
+              label="Save info"
+              saving={saving}
+              saved={justSaved}
+              onClick={() => void saveSectionMeta("contact")}
             />
           </div>
         </div>
