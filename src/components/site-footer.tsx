@@ -32,22 +32,23 @@ export function SiteFooter({
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-4 text-sm text-muted">
-          {publicEmail ? (
-            <a
-              href={`mailto:${publicEmail}`}
-              className="group inline-flex h-10 items-center gap-1.5 rounded-lg px-2.5 transition-colors duration-150 hover:bg-surface hover:text-fg"
-            >
-              <Mail
-                className="h-4 w-4 text-muted opacity-75 transition-[color,opacity] duration-150 group-hover:text-accent group-hover:opacity-100"
-                strokeWidth={1.5}
-                aria-hidden="true"
-              />
-              <span>{publicEmail}</span>
-            </a>
-          ) : null}
-
+        <div className="flex flex-wrap items-center gap-3 text-sm text-muted">
           <div className="flex items-center gap-2">
+            {publicEmail ? (
+              <a
+                href={`mailto:${publicEmail}`}
+                aria-label={`Email ${publicEmail}`}
+                title={publicEmail}
+                className="group inline-flex h-10 w-10 items-center justify-center rounded-lg border border-transparent transition-[background-color,border-color] duration-150 hover:border-border-strong hover:bg-surface"
+              >
+                <Mail
+                  className="h-4 w-4 text-muted opacity-75 transition-[color,opacity] duration-150 group-hover:text-accent group-hover:opacity-100"
+                  strokeWidth={1.5}
+                  aria-hidden="true"
+                />
+              </a>
+            ) : null}
+
             {socialLinks.map((link) => (
               <a
                 key={link.id}

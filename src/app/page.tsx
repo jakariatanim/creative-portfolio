@@ -8,7 +8,6 @@ import { SiteFooter } from "@/components/site-footer";
 import { PortfolioSection } from "@/components/portfolio-section";
 import { FaqAccordion } from "@/components/faq-accordion";
 import { ContactForm } from "@/components/contact-form";
-import { SocialBrandIcon } from "@/components/social-brand-icon";
 import { parseHeroFrame } from "@/lib/hero-frame";
 
 function stripTrailingPeriod(text: string): string {
@@ -404,13 +403,10 @@ async function HomeContent() {
                           href={link.url}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="group bento-card-sm inline-flex min-h-11 items-center justify-between gap-2 px-3.5 py-2 text-xs text-fg-secondary transition-colors duration-150 hover:border-border-strong hover:text-fg"
+                          className="group bento-card-sm inline-flex min-h-11 items-center justify-between gap-2 px-3.5 py-2 text-xs text-fg-secondary transition-[border-color,color,transform] duration-150 hover:-translate-y-0.5 hover:border-accent hover:text-fg"
                         >
-                          <span className="flex min-w-0 items-center gap-2">
-                            <SocialBrandIcon platform={link.platform} label={link.label} />
-                            <span className="truncate">{link.label}</span>
-                          </span>
-                          <ArrowUpRight className="h-3.5 w-3.5 shrink-0 text-muted transition-colors duration-150 group-hover:text-fg" strokeWidth={1.5} aria-hidden="true" />
+                          <span className="truncate">{link.label}</span>
+                          <ArrowUpRight className="h-3.5 w-3.5 shrink-0 text-muted transition-colors duration-150 group-hover:text-accent" strokeWidth={1.5} aria-hidden="true" />
                         </a>
                       ))}
                       {waDigits ? (
@@ -418,13 +414,10 @@ async function HomeContent() {
                           href={`https://wa.me/${waDigits}`}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="group bento-card-sm inline-flex min-h-11 items-center justify-between gap-2 px-3.5 py-2 text-xs text-fg-secondary transition-colors duration-150 hover:border-border-strong hover:text-fg"
+                          className="group bento-card-sm inline-flex min-h-11 items-center justify-between gap-2 px-3.5 py-2 text-xs text-fg-secondary transition-[border-color,color,transform] duration-150 hover:-translate-y-0.5 hover:border-accent hover:text-fg"
                         >
-                          <span className="flex min-w-0 items-center gap-2">
-                            <SocialBrandIcon platform="whatsapp" label="WhatsApp" />
-                            <span className="truncate">WhatsApp</span>
-                          </span>
-                          <ArrowUpRight className="h-3.5 w-3.5 shrink-0 text-muted transition-colors duration-150 group-hover:text-[#25D366]" strokeWidth={1.5} aria-hidden="true" />
+                          <span className="truncate">WhatsApp</span>
+                          <ArrowUpRight className="h-3.5 w-3.5 shrink-0 text-muted transition-colors duration-150 group-hover:text-accent" strokeWidth={1.5} aria-hidden="true" />
                         </a>
                       ) : null}
                     </div>
