@@ -349,18 +349,16 @@ async function HomeContent() {
       if (data.faqs.length === 0) return null;
       return (
         <section id="faq" className="studio-section scroll-mt-20 border-t border-border">
-          <div className="grid gap-8 lg:grid-cols-12">
-            <div className="lg:col-span-4">
-              <h2 className="font-display text-3xl text-fg sm:text-4xl">{heading}</h2>
-              {subheading ? (
-                <p className="mt-2 max-w-[36ch] text-sm text-muted">
-                  {stripTrailingPeriod(subheading)}
-                </p>
-              ) : null}
-            </div>
-            <div className="lg:col-span-8">
-              <FaqAccordion items={data.faqs} />
-            </div>
+          <div className="mb-10 text-center">
+            <h2 className="font-display text-3xl text-fg sm:text-4xl">{heading}</h2>
+            {subheading ? (
+              <p className="mx-auto mt-2 max-w-[48ch] text-sm text-muted">
+                {stripTrailingPeriod(subheading)}
+              </p>
+            ) : null}
+          </div>
+          <div className="w-full">
+            <FaqAccordion items={data.faqs} />
           </div>
         </section>
       );
