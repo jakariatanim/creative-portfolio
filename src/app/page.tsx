@@ -371,101 +371,134 @@ async function HomeContent() {
       />
 
       <main id="main-content" className="studio-container flex-1">
-        {/* Hero — asymmetric studio split */}
-        {hero ? (
-          <section className="studio-enter py-12 sm:py-16 lg:py-24">
-            <div className="grid items-center gap-10 lg:grid-cols-12 lg:gap-12">
-              <div className={hero.showreelVisible ? "lg:col-span-6" : "lg:col-span-9"}>
-                {hero.badgeVisible && hero.badgeText ? (
-                  <p className="mb-5 inline-flex items-center gap-2 text-xs text-muted">
-                    <span className="h-1.5 w-1.5 rounded-full bg-accent" aria-hidden="true" />
-                    <span>{stripTrailingPeriod(hero.badgeText)}</span>
-                  </p>
-                ) : null}
+        {/* Hero — frameless studio visual */}
+        {hero ? (() => {
+          const frame = parseHeroFrame(hero.showreelDuration);
+          const imgSrc = hero.avatarUrl || "/demo-hero.jpg";
+          const isFull = hero.showreelVisible && frame.aspect === "full";
+          const isPortrait = frame.aspect === "portrait";
+          const isShort = frame.aspect === "short";
+          const heightPx = isShort ? Math.min(frame.height, 280) : frame.height;
 
-                <h1 className="font-display text-[clamp(2.25rem,5vw,3.75rem)] leading-[1.06] text-fg">
-                  {stripTrailingPeriod(hero.headline)}
-                </h1>
+          return (
+            <section
+              className={`studio-enter relative ${
+                isFull
+                  ? "my-6 overflow-hidden rounded-2xl px-6 py-14 sm:px-10 sm:py-20 lg:py-28"
+                  : "py-12 sm:py-16 lg:py-24"
+              }`}
+              style={isFull ? { minHeight: `clamp(380px, 55vw, ${Math.max(frame.height, 480)}px)` } : undefined}
+            >
+              {isFull ? (
+                <>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={imgSrc}
+                    alt={siteName}
+                    className="pointer-events-none absolute inset-0 h-full w-full object-cover"
+                    style={{
+                      objectPosition: `${frame.x}% ${frame.y}%`,
+                      transform: `scale(${frame.scale})`,
+                      transformOrigin: `${frame.x}% ${frame.y}%`,
+                    }}
+                  />
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-0"
+                    style={{
+                      background:
+                        "linear-gradient(to right, var(--bg) 20%, color-mix(in srgb, var(--bg) 72%, transparent) 55%, transparent 100%), linear-gradient(to top, var(--bg) 0%, transparent 25%)",
+                    }}
+                  />
+                </>
+              ) : null}
 
-                {hero.subheadline ? (
-                  <p className="mt-5 max-w-[46ch] text-base leading-relaxed text-fg-secondary sm:text-lg">
-                    {hero.subheadline}
-                  </p>
-                ) : null}
-
-                <div className="mt-8 flex flex-wrap items-center gap-3">
-                  {hero.primaryCtaVisible && hero.primaryCtaLabel ? (
-                    <Link
-                      href={hero.primaryCtaHref}
-                      className="bento-btn-primary inline-flex h-11 items-center justify-center px-5 text-sm"
-                    >
-                      {hero.primaryCtaLabel}
-                    </Link>
+              <div className="relative z-10 grid items-center gap-10 lg:grid-cols-12 lg:gap-12">
+                <div className={hero.showreelVisible && !isFull ? "lg:col-span-6" : "lg:col-span-8"}>
+                  {hero.badgeVisible && hero.badgeText ? (
+                    <p className="mb-5 inline-flex items-center gap-2 text-xs text-muted">
+                      <span className="h-1.5 w-1.5 rounded-full bg-accent" aria-hidden="true" />
+                      <span>{stripTrailingPeriod(hero.badgeText)}</span>
+                    </p>
                   ) : null}
-                  {hero.secondaryCtaVisible && hero.secondaryCtaLabel ? (
-                    <Link
-                      href={hero.secondaryCtaHref}
-                      className="bento-btn-secondary inline-flex h-11 items-center justify-center px-5 text-sm"
-                    >
-                      {hero.secondaryCtaLabel}
-                    </Link>
-                  ) : null}
-                  {hero.cvButtonVisible && settings?.cvUrl ? (
-                    <a
-                      href={settings.cvUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex h-11 items-center gap-1.5 px-3 text-sm text-muted transition-colors duration-150 hover:text-fg"
-                    >
-                      <Download className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
-                      {hero.cvButtonLabel || "Download CV"}
-                    </a>
-                  ) : null}
-                </div>
-              </div>
 
-              {hero.showreelVisible ? (
-                <div className="lg:col-span-6">
-                  {(() => {
-                    const frame = parseHeroFrame(hero.showreelDuration);
-                    const imgSrc = hero.avatarUrl || "/demo-hero.jpg";
-                    const isPortrait = frame.aspect === "portrait";
-                    return (
-                      <div
-                        className={`relative overflow-hidden rounded-2xl border border-border bg-surface ${
-                          isPortrait ? "mx-auto max-w-[390px] lg:ml-auto lg:mr-0" : "w-full"
-                        }`}
-                        style={{ height: `clamp(260px, 52vw, ${frame.height}px)` }}
+                  <h1 className="font-display text-[clamp(2.25rem,5vw,3.75rem)] leading-[1.06] text-fg">
+                    {stripTrailingPeriod(hero.headline)}
+                  </h1>
+
+                  {hero.subheadline ? (
+                    <p className="mt-5 max-w-[46ch] text-base leading-relaxed text-fg-secondary sm:text-lg">
+                      {hero.subheadline}
+                    </p>
+                  ) : null}
+
+                  <div className="mt-8 flex flex-wrap items-center gap-3">
+                    {hero.primaryCtaVisible && hero.primaryCtaLabel ? (
+                      <Link
+                        href={hero.primaryCtaHref}
+                        className="bento-btn-primary inline-flex h-11 items-center justify-center px-5 text-sm"
                       >
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img
-                          src={imgSrc}
-                          alt={siteName}
-                          className="h-full w-full object-cover"
+                        {hero.primaryCtaLabel}
+                      </Link>
+                    ) : null}
+                    {hero.secondaryCtaVisible && hero.secondaryCtaLabel ? (
+                      <Link
+                        href={hero.secondaryCtaHref}
+                        className="bento-btn-secondary inline-flex h-11 items-center justify-center px-5 text-sm"
+                      >
+                        {hero.secondaryCtaLabel}
+                      </Link>
+                    ) : null}
+                    {hero.cvButtonVisible && settings?.cvUrl ? (
+                      <a
+                        href={settings.cvUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex h-11 items-center gap-1.5 px-3 text-sm text-muted transition-colors duration-150 hover:text-fg"
+                      >
+                        <Download className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
+                        {hero.cvButtonLabel || "Download CV"}
+                      </a>
+                    ) : null}
+                  </div>
+                </div>
+
+                {hero.showreelVisible && !isFull ? (
+                  <div className="lg:col-span-6">
+                    <div
+                      className={`relative overflow-hidden ${
+                        isPortrait ? "mx-auto max-w-[400px] lg:ml-auto lg:mr-0" : "w-full"
+                      }`}
+                      style={{ height: `clamp(240px, 52vw, ${heightPx}px)` }}
+                    >
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={imgSrc}
+                        alt={siteName}
+                        className="h-full w-full object-cover"
+                        style={{
+                          objectPosition: `${frame.x}% ${frame.y}%`,
+                          transform: `scale(${frame.scale})`,
+                          transformOrigin: `${frame.x}% ${frame.y}%`,
+                        }}
+                      />
+                      {frame.softFade ? (
+                        <div
+                          aria-hidden="true"
+                          className="pointer-events-none absolute inset-0"
                           style={{
-                            objectPosition: `${frame.x}% ${frame.y}%`,
-                            transform: `scale(${frame.scale})`,
-                            transformOrigin: `${frame.x}% ${frame.y}%`,
+                            background:
+                              "linear-gradient(to top, var(--bg) 0%, transparent 32%), radial-gradient(circle at 50% 42%, transparent 55%, var(--bg) 100%)",
                           }}
                         />
-                        {frame.softFade ? (
-                          <div
-                            aria-hidden="true"
-                            className="pointer-events-none absolute inset-0"
-                            style={{
-                              background:
-                                "linear-gradient(to top, var(--bg) 0%, transparent 32%), radial-gradient(circle at 50% 42%, transparent 58%, var(--bg) 100%)",
-                            }}
-                          />
-                        ) : null}
-                      </div>
-                    );
-                  })()}
-                </div>
-              ) : null}
-            </div>
-          </section>
-        ) : null}
+                      ) : null}
+                    </div>
+                  </div>
+                ) : null}
+              </div>
+            </section>
+          );
+        })() : null}
 
         {sections.map((section) => {
           if (!section.isVisible) return null;

@@ -815,13 +815,70 @@ export function VisualEditor({ username }: { username: string }) {
     }
 
     if (activeTab === "hero") {
+      const heroFrame = parseHeroFrame(data.hero.showreelDuration);
+      const isFullHero = heroFrame.aspect === "full";
+      const isPortraitHero = heroFrame.aspect === "portrait";
+      const imgSrc = String(data.hero.avatarUrl || "/demo-hero.jpg");
+      const updateHeroFrame = (next: HeroImageFrame) => {
+        setData((prev) => ({
+          ...prev,
+          hero: { ...prev.hero, showreelDuration: serializeHeroFrame(next) },
+        }));
+      };
+
       return (
         <div className="mx-auto max-w-5xl space-y-6 p-6">
           <p className="font-mono text-xs text-muted">
-            Click any text, button, or showreel frame to customize it
+            Click any text, button, or drag the photo directly to adjust framing
           </p>
-          <div className="bento-card grid items-center gap-8 p-6 sm:p-10 lg:grid-cols-12">
-            <div className="space-y-5 lg:col-span-6">
+          <div
+            className="relative grid items-center gap-8 overflow-hidden rounded-2xl p-6 sm:p-10 lg:grid-cols-12"
+            style={isFullHero ? { minHeight: `${Math.max(heroFrame.height, 440)}px` } : undefined}
+          >
+            {isFullHero && data.hero.showreelVisible !== false ? (
+              <>
+                <div
+                  role="button"
+                  tabIndex={0}
+                  onPointerDown={(e) => {
+                    setSelected({ kind: "hero-media" });
+                    (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+                    dragRef.current = { mode: "pan", startX: e.clientX, startY: e.clientY, orig: heroFrame };
+                  }}
+                  onPointerMove={(e) => {
+                    if (!dragRef.current || dragRef.current.mode !== "pan") return;
+                    const dx = e.clientX - dragRef.current.startX;
+                    const dy = e.clientY - dragRef.current.startY;
+                    updateHeroFrame({ ...dragRef.current.orig, x: dragRef.current.orig.x - dx * 0.2, y: dragRef.current.orig.y - dy * 0.2 });
+                  }}
+                  onPointerUp={() => { dragRef.current = null; }}
+                  className="absolute inset-0 cursor-grab active:cursor-grabbing"
+                >
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={imgSrc}
+                    alt="Hero backdrop"
+                    draggable={false}
+                    className="h-full w-full object-cover pointer-events-none"
+                    style={{
+                      objectPosition: `${heroFrame.x}% ${heroFrame.y}%`,
+                      transform: `scale(${heroFrame.scale})`,
+                      transformOrigin: `${heroFrame.x}% ${heroFrame.y}%`,
+                    }}
+                  />
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-0"
+                    style={{
+                      background:
+                        "linear-gradient(to right, var(--bg) 20%, color-mix(in srgb, var(--bg) 72%, transparent) 55%, transparent 100%), linear-gradient(to top, var(--bg) 0%, transparent 25%)",
+                    }}
+                  />
+                </div>
+              </>
+            ) : null}
+
+            <div className={`relative z-10 space-y-5 ${isFullHero ? "lg:col-span-8" : "lg:col-span-6"}`}>
               <button
                 type="button"
                 onClick={() => setSelected({ kind: "hero-badge" })}
@@ -875,126 +932,114 @@ export function VisualEditor({ username }: { username: string }) {
               </div>
             </div>
 
-            <div className="lg:col-span-6">
-              {(() => {
-                const frame = parseHeroFrame(data.hero.showreelDuration);
-                const imgSrc = String(data.hero.avatarUrl || "/demo-hero.jpg");
-                const isPortrait = frame.aspect === "portrait";
-                const updateFrame = (next: HeroImageFrame) => {
-                  setData((prev) => ({
-                    ...prev,
-                    hero: { ...prev.hero, showreelDuration: serializeHeroFrame(next) },
-                  }));
-                };
-
-                return (
+            {!isFullHero ? (
+              <div className="relative z-10 lg:col-span-6">
+                <div
+                  role="button"
+                  tabIndex={0}
+                  onClick={() => setSelected({ kind: "hero-media" })}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" || e.key === " ") {
+                      e.preventDefault();
+                      setSelected({ kind: "hero-media" });
+                    }
+                  }}
+                  className={`group relative text-left select-none ${
+                    isPortraitHero ? "mx-auto max-w-[400px] lg:ml-auto lg:mr-0" : "w-full"
+                  } ${
+                    data.hero.showreelVisible === false ? "opacity-40" : ""
+                  } ${selectRing(selected.kind === "hero-media")}`}
+                >
                   <div
-                    role="button"
-                    tabIndex={0}
-                    onClick={() => setSelected({ kind: "hero-media" })}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter" || e.key === " ") {
-                        e.preventDefault();
-                        setSelected({ kind: "hero-media" });
-                      }
+                    onPointerDown={(e) => {
+                      e.stopPropagation();
+                      setSelected({ kind: "hero-media" });
+                      (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+                      dragRef.current = {
+                        mode: "pan",
+                        startX: e.clientX,
+                        startY: e.clientY,
+                        orig: heroFrame,
+                      };
                     }}
-                    className={`group relative rounded-2xl border border-border bg-surface p-2 text-left select-none ${
-                      isPortrait ? "mx-auto max-w-[390px] lg:ml-auto lg:mr-0" : "w-full"
-                    } ${
-                      data.hero.showreelVisible === false ? "opacity-40" : ""
-                    } ${selectRing(selected.kind === "hero-media")}`}
+                    onPointerMove={(e) => {
+                      if (!dragRef.current || dragRef.current.mode !== "pan") return;
+                      const dx = e.clientX - dragRef.current.startX;
+                      const dy = e.clientY - dragRef.current.startY;
+                      updateHeroFrame({
+                        ...dragRef.current.orig,
+                        x: dragRef.current.orig.x - dx * 0.25,
+                        y: dragRef.current.orig.y - dy * 0.25,
+                      });
+                    }}
+                    onPointerUp={() => {
+                      dragRef.current = null;
+                    }}
+                    className="relative w-full overflow-hidden cursor-grab active:cursor-grabbing"
+                    style={{ height: `${heroFrame.height}px` }}
                   >
-                    <div
-                      onPointerDown={(e) => {
-                        e.stopPropagation();
-                        setSelected({ kind: "hero-media" });
-                        (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
-                        dragRef.current = {
-                          mode: "pan",
-                          startX: e.clientX,
-                          startY: e.clientY,
-                          orig: frame,
-                        };
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={imgSrc}
+                      alt="Hero visual"
+                      draggable={false}
+                      className="h-full w-full object-cover pointer-events-none"
+                      style={{
+                        objectPosition: `${heroFrame.x}% ${heroFrame.y}%`,
+                        transform: `scale(${heroFrame.scale})`,
+                        transformOrigin: `${heroFrame.x}% ${heroFrame.y}%`,
                       }}
-                      onPointerMove={(e) => {
-                        if (!dragRef.current || dragRef.current.mode !== "pan") return;
-                        const dx = e.clientX - dragRef.current.startX;
-                        const dy = e.clientY - dragRef.current.startY;
-                        updateFrame({
-                          ...dragRef.current.orig,
-                          x: dragRef.current.orig.x - dx * 0.25,
-                          y: dragRef.current.orig.y - dy * 0.25,
-                        });
-                      }}
-                      onPointerUp={() => {
-                        dragRef.current = null;
-                      }}
-                      className="relative w-full overflow-hidden rounded-xl border border-border bg-bg cursor-grab active:cursor-grabbing"
-                      style={{ height: `${frame.height}px` }}
-                    >
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img
-                        src={imgSrc}
-                        alt="Hero visual"
-                        draggable={false}
-                        className="h-full w-full object-cover pointer-events-none"
+                    />
+                    {heroFrame.softFade ? (
+                      <div
+                        aria-hidden="true"
+                        className="pointer-events-none absolute inset-0"
                         style={{
-                          objectPosition: `${frame.x}% ${frame.y}%`,
-                          transform: `scale(${frame.scale})`,
-                          transformOrigin: `${frame.x}% ${frame.y}%`,
+                          background:
+                            "linear-gradient(to top, var(--bg) 0%, transparent 32%), radial-gradient(circle at 50% 42%, transparent 55%, var(--bg) 100%)",
                         }}
                       />
-                      {frame.softFade ? (
-                        <div
-                          aria-hidden="true"
-                          className="pointer-events-none absolute inset-0"
-                          style={{
-                            background:
-                              "linear-gradient(to top, var(--bg) 0%, transparent 32%), radial-gradient(circle at 50% 42%, transparent 58%, var(--bg) 100%)",
-                          }}
-                        />
-                      ) : null}
-                      <span className="pointer-events-none absolute left-2.5 top-2.5 rounded-md bg-bg/80 px-2 py-1 font-mono text-[10px] text-fg opacity-0 transition-opacity group-hover:opacity-100 tabular-nums">
-                        Drag to move · {frame.x}%, {frame.y}% · {frame.height}px
-                      </span>
-                    </div>
-
-                    {/* Diagonal corner resize handle */}
-                    <button
-                      type="button"
-                      aria-label="Drag corner to resize image height"
-                      onPointerDown={(e) => {
-                        e.stopPropagation();
-                        setSelected({ kind: "hero-media" });
-                        (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
-                        dragRef.current = {
-                          mode: "resize",
-                          startX: e.clientX,
-                          startY: e.clientY,
-                          orig: frame,
-                        };
-                      }}
-                      onPointerMove={(e) => {
-                        if (!dragRef.current || dragRef.current.mode !== "resize") return;
-                        const dy = e.clientY - dragRef.current.startY;
-                        const dx = e.clientX - dragRef.current.startX;
-                        const delta = Math.round((dy + dx * 0.35));
-                        updateFrame({
-                          ...dragRef.current.orig,
-                          height: dragRef.current.orig.height + delta,
-                        });
-                      }}
-                      onPointerUp={() => {
-                        dragRef.current = null;
-                      }}
-                      className="absolute right-3 bottom-3 flex h-6 w-6 cursor-nwse-resize items-center justify-center rounded-md border border-border-strong bg-surface text-accent shadow-sm"
-                    >
-                      <span className="h-2.5 w-2.5 border-r-2 border-b-2 border-current" />
-                    </button>
+                    ) : null}
+                    <span className="pointer-events-none absolute left-2.5 top-2.5 rounded-md bg-bg/80 px-2 py-1 font-mono text-[10px] text-fg opacity-0 transition-opacity group-hover:opacity-100 tabular-nums">
+                      Drag to move · {heroFrame.x}%, {heroFrame.y}% · {heroFrame.height}px
+                    </span>
                   </div>
-                );
-              })()}
-            </div>
+
+                  {/* Diagonal corner resize handle */}
+                  <button
+                    type="button"
+                    aria-label="Drag corner to resize image height"
+                    onPointerDown={(e) => {
+                      e.stopPropagation();
+                      setSelected({ kind: "hero-media" });
+                      (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+                      dragRef.current = {
+                        mode: "resize",
+                        startX: e.clientX,
+                        startY: e.clientY,
+                        orig: heroFrame,
+                      };
+                    }}
+                    onPointerMove={(e) => {
+                      if (!dragRef.current || dragRef.current.mode !== "resize") return;
+                      const dy = e.clientY - dragRef.current.startY;
+                      const dx = e.clientX - dragRef.current.startX;
+                      const delta = Math.round(dy + dx * 0.35);
+                      updateHeroFrame({
+                        ...dragRef.current.orig,
+                        height: dragRef.current.orig.height + delta,
+                      });
+                    }}
+                    onPointerUp={() => {
+                      dragRef.current = null;
+                    }}
+                    className="absolute right-2 bottom-2 flex h-6 w-6 cursor-nwse-resize items-center justify-center rounded-md border border-border-strong bg-surface text-accent shadow-sm"
+                  >
+                    <span className="h-2.5 w-2.5 border-r-2 border-b-2 border-current" />
+                  </button>
+                </div>
+              </div>
+            ) : null}
           </div>
         </div>
       );
@@ -1591,6 +1636,7 @@ export function VisualEditor({ username }: { username: string }) {
                     <UploadButton
                       folder="creative-portfolio/images"
                       label="Upload hero image"
+                      allowBgRemoval
                       onUploaded={(url) =>
                         setData((p) => ({
                           ...p,
@@ -1603,8 +1649,6 @@ export function VisualEditor({ username }: { username: string }) {
                               x: 50,
                               y: 22,
                               scale: 1,
-                              aspect: "portrait",
-                              height: 420,
                             }),
                           },
                         }))
@@ -1614,25 +1658,47 @@ export function VisualEditor({ username }: { username: string }) {
                   <div className="grid grid-cols-2 gap-2">
                     <button
                       type="button"
-                      onClick={() => setFrame({ ...frame, aspect: "portrait", height: 420 })}
+                      onClick={() => setFrame({ ...frame, aspect: "portrait", height: 440 })}
                       className={`h-8 rounded-lg border text-xs cursor-pointer ${
                         frame.aspect === "portrait"
                           ? "border-accent bg-accent-soft text-accent"
                           : "border-border bg-bg text-muted"
                       }`}
                     >
-                      Portrait (4:5)
+                      Portrait (Tall)
                     </button>
                     <button
                       type="button"
-                      onClick={() => setFrame({ ...frame, aspect: "wide", height: 340 })}
+                      onClick={() => setFrame({ ...frame, aspect: "wide", height: 380 })}
                       className={`h-8 rounded-lg border text-xs cursor-pointer ${
                         frame.aspect === "wide"
                           ? "border-accent bg-accent-soft text-accent"
                           : "border-border bg-bg text-muted"
                       }`}
                     >
-                      Wide (16:9)
+                      Wide
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setFrame({ ...frame, aspect: "short", height: 260 })}
+                      className={`h-8 rounded-lg border text-xs cursor-pointer ${
+                        frame.aspect === "short"
+                          ? "border-accent bg-accent-soft text-accent"
+                          : "border-border bg-bg text-muted"
+                      }`}
+                    >
+                      Short
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setFrame({ ...frame, aspect: "full", height: 500 })}
+                      className={`h-8 rounded-lg border text-xs cursor-pointer ${
+                        frame.aspect === "full"
+                          ? "border-accent bg-accent-soft text-accent"
+                          : "border-border bg-bg text-muted"
+                      }`}
+                    >
+                      Full Hero
                     </button>
                   </div>
                   <div className="space-y-1.5">

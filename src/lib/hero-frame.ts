@@ -1,9 +1,11 @@
+export type HeroLayoutMode = "portrait" | "wide" | "short" | "full";
+
 export interface HeroImageFrame {
   x: number; // 0..100 (%)
   y: number; // 0..100 (%)
   scale: number; // 1..2.5
-  height: number; // 220..520 (px on desktop)
-  aspect: "portrait" | "wide";
+  height: number; // 220..620 (px on desktop)
+  aspect: HeroLayoutMode;
   softFade: boolean;
 }
 
@@ -11,7 +13,7 @@ export const DEFAULT_HERO_FRAME: HeroImageFrame = {
   x: 50,
   y: 22,
   scale: 1,
-  height: 420,
+  height: 440,
   aspect: "portrait",
   softFade: true,
 };
@@ -26,6 +28,12 @@ export function parseHeroFrame(raw: unknown): HeroImageFrame {
   }
   try {
     const parsed = JSON.parse(raw) as Partial<HeroImageFrame>;
+    const aspect: HeroLayoutMode =
+      parsed.aspect === "wide" ||
+      parsed.aspect === "short" ||
+      parsed.aspect === "full"
+        ? parsed.aspect
+        : "portrait";
     return {
       x: typeof parsed.x === "number" ? clamp(Math.round(parsed.x), 0, 100) : 50,
       y: typeof parsed.y === "number" ? clamp(Math.round(parsed.y), 0, 100) : 22,
@@ -35,9 +43,9 @@ export function parseHeroFrame(raw: unknown): HeroImageFrame {
           : 1,
       height:
         typeof parsed.height === "number"
-          ? clamp(Math.round(parsed.height), 220, 520)
-          : 420,
-      aspect: parsed.aspect === "wide" ? "wide" : "portrait",
+          ? clamp(Math.round(parsed.height), 220, 620)
+          : 440,
+      aspect,
       softFade: parsed.softFade !== false,
     };
   } catch {
@@ -50,8 +58,8 @@ export function serializeHeroFrame(frame: HeroImageFrame): string {
     x: clamp(Math.round(frame.x), 0, 100),
     y: clamp(Math.round(frame.y), 0, 100),
     scale: clamp(Number(frame.scale.toFixed(2)), 1, 2.5),
-    height: clamp(Math.round(frame.height), 220, 520),
-    aspect: frame.aspect === "wide" ? "wide" : "portrait",
+    height: clamp(Math.round(frame.height), 220, 620),
+    aspect: frame.aspect,
     softFade: Boolean(frame.softFade),
   });
 }
