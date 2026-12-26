@@ -5,6 +5,7 @@
 | 2026-12-23 | Stack and hosting as in PLAN §0 | Final choice by owner |
 | 2026-12-23 | Design direction: **High-Contrast Bento (Deep Slate Blue)** — default theme is Dark (`#141b24`) with Light toggle (`#e6e6de`) | Selected by owner from `docs/design/portfolio_design_previews.html` (Demo #4) |
 | 2026-12-23 | Cloudinary uses **Signed direct upload** mode (`creative-portfolio/images`, `creative-portfolio/cv`, `creative-portfolio/logos`) with PDF delivery enabled | Keeps upload restricted to authenticated admins per PLAN §6; separates assets from other projects |
+| 2026-12-26 | Admin CMS upgraded to a **3-panel Visual Section Editor** (Section Menu + Click-to-Edit Live Preview Canvas + Right Inspector Panel) | Better owner UX while keeping fixed responsive layout (no freeform drag-and-drop page builder per PLAN §9) |
 
 ## Selected Design Tokens (Phase 0.2)
 

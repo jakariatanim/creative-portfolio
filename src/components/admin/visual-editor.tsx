@@ -1,0 +1,1640 @@
+"use client";
+
+import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { useRouter } from "next/navigation";
+import Link from "next/link";
+import {
+  ArrowDown,
+  ArrowUp,
+  ArrowUpRight,
+  Check,
+  ExternalLink,
+  Eye,
+  EyeOff,
+  HelpCircle,
+  Inbox,
+  LayoutGrid,
+  ListOrdered,
+  LogOut,
+  Mail,
+  Navigation,
+  Play,
+  Plus,
+  Settings,
+  Shield,
+  Sparkles,
+  Trash2,
+  User,
+  Wrench,
+} from "lucide-react";
+import { UploadButton } from "./upload-button";
+import { InboxPanel } from "./inbox-panel";
+
+type SectionTab =
+  | "navbar"
+  | "hero"
+  | "services"
+  | "work"
+  | "process"
+  | "about"
+  | "faq"
+  | "contact"
+  | "inbox"
+  | "settings"
+  | "account";
+
+type AnyRow = Record<string, unknown> & { id: number };
+
+interface SectionMeta {
+  key: string;
+  heading: string;
+  subheading: string;
+  sortOrder: number;
+  isVisible: boolean;
+}
+
+interface EditorState {
+  settings: Record<string, unknown>;
+  hero: Record<string, unknown>;
+  sections: SectionMeta[];
+  navItems: AnyRow[];
+  socialLinks: AnyRow[];
+  services: AnyRow[];
+  categories: AnyRow[];
+  projects: AnyRow[];
+  skills: AnyRow[];
+  processSteps: AnyRow[];
+  education: AnyRow[];
+  certifications: AnyRow[];
+  faqs: AnyRow[];
+}
+
+interface SelectedTarget {
+  kind: string;
+  id?: number;
+}
+
+const LEFT_SECTIONS: { key: SectionTab; label: string; icon: typeof Sparkles; group: "canvas" | "system" }[] = [
+  { key: "navbar", label: "Navigation Bar", icon: Navigation, group: "canvas" },
+  { key: "hero", label: "Hero", icon: Sparkles, group: "canvas" },
+  { key: "services", label: "Services", icon: LayoutGrid, group: "canvas" },
+  { key: "work", label: "Work / Projects", icon: Play, group: "canvas" },
+  { key: "process", label: "How I Work", icon: ListOrdered, group: "canvas" },
+  { key: "about", label: "About & Tools", icon: Wrench, group: "canvas" },
+  { key: "faq", label: "FAQ", icon: HelpCircle, group: "canvas" },
+  { key: "contact", label: "Contact", icon: Mail, group: "canvas" },
+  { key: "inbox", label: "Inbox", icon: Inbox, group: "system" },
+  { key: "settings", label: "Settings", icon: Settings, group: "system" },
+  { key: "account", label: "Account", icon: Shield, group: "system" },
+];
+
+const EMPTY_STATE: EditorState = {
+  settings: {},
+  hero: {},
+  sections: [],
+  navItems: [],
+  socialLinks: [],
+  services: [],
+  categories: [],
+  projects: [],
+  skills: [],
+  processSteps: [],
+  education: [],
+  certifications: [],
+  faqs: [],
+};
+
+function selectRing(active: boolean) {
+  return active
+    ? "ring-2 ring-accent ring-offset-2 ring-offset-bg"
+    : "hover:ring-1 hover:ring-accent/50 hover:ring-offset-1 hover:ring-offset-bg";
+}
+
+function TextField({
+  label,
+  value,
+  onChange,
+  multiline = false,
+  placeholder = "",
+}: {
+  label: string;
+  value: string;
+  onChange: (val: string) => void;
+  multiline?: boolean;
+  placeholder?: string;
+}) {
+  return (
+    <div className="space-y-1.5">
+      <label className="block text-xs text-muted">{label}</label>
+      {multiline ? (
+        <textarea
+          rows={3}
+          value={value}
+          placeholder={placeholder}
+          onChange={(e) => onChange(e.target.value)}
+          className="w-full rounded-lg border border-border bg-bg px-3 py-2 text-sm text-fg transition-colors duration-150 focus:border-accent"
+        />
+      ) : (
+        <input
+          type="text"
+          value={value}
+          placeholder={placeholder}
+          onChange={(e) => onChange(e.target.value)}
+          className="h-9 w-full rounded-lg border border-border bg-bg px-3 text-sm text-fg transition-colors duration-150 focus:border-accent"
+        />
+      )}
+    </div>
+  );
+}
+
+function ToggleField({
+  label,
+  checked,
+  onChange,
+}: {
+  label: string;
+  checked: boolean;
+  onChange: (val: boolean) => void;
+}) {
+  return (
+    <label className="flex cursor-pointer items-center justify-between gap-3 rounded-lg border border-border bg-bg px-3 py-2 text-xs text-fg">
+      <span>{label}</span>
+      <input
+        type="checkbox"
+        checked={checked}
+        onChange={(e) => onChange(e.target.checked)}
+        className="h-4 w-4 accent-accent"
+      />
+    </label>
+  );
+}
+
+export function VisualEditor({ username }: { username: string }) {
+  const router = useRouter();
+  const [data, setData] = useState<EditorState>(EMPTY_STATE);
+  const [loading, setLoading] = useState(true);
+  const [activeTab, setActiveTab] = useState<SectionTab>("hero");
+  const [selected, setSelected] = useState<SelectedTarget>({ kind: "hero-headline" });
+  const [toast, setToast] = useState<{ kind: "ok" | "err"; text: string } | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [workFilter, setWorkFilter] = useState<string>("all");
+  const [newPwd, setNewPwd] = useState({ currentPassword: "", newPassword: "" });
+
+  const showToast = useCallback((kind: "ok" | "err", text: string) => {
+    setToast({ kind, text });
+    window.setTimeout(() => {
+      setToast((prev) => (prev?.text === text ? null : prev));
+    }, 3000);
+  }, []);
+
+  const loadAll = useCallback(async () => {
+    const endpoints = [
+      "/api/admin/settings",
+      "/api/admin/hero",
+      "/api/admin/sections",
+      "/api/admin/nav-items",
+      "/api/admin/social-links",
+      "/api/admin/services",
+      "/api/admin/categories",
+      "/api/admin/projects",
+      "/api/admin/skills",
+      "/api/admin/process-steps",
+      "/api/admin/education",
+      "/api/admin/certifications",
+      "/api/admin/faqs",
+    ];
+    const results = await Promise.all(
+      endpoints.map((u) => fetch(u).then((r) => (r.ok ? r.json() : {}))),
+    );
+    setData({
+      settings: (results[0] as { item?: Record<string, unknown> }).item ?? {},
+      hero: (results[1] as { item?: Record<string, unknown> }).item ?? {},
+      sections: (results[2] as { items?: SectionMeta[] }).items ?? [],
+      navItems: (results[3] as { items?: AnyRow[] }).items ?? [],
+      socialLinks: (results[4] as { items?: AnyRow[] }).items ?? [],
+      services: (results[5] as { items?: AnyRow[] }).items ?? [],
+      categories: (results[6] as { items?: AnyRow[] }).items ?? [],
+      projects: (results[7] as { items?: AnyRow[] }).items ?? [],
+      skills: (results[8] as { items?: AnyRow[] }).items ?? [],
+      processSteps: (results[9] as { items?: AnyRow[] }).items ?? [],
+      education: (results[10] as { items?: AnyRow[] }).items ?? [],
+      certifications: (results[11] as { items?: AnyRow[] }).items ?? [],
+      faqs: (results[12] as { items?: AnyRow[] }).items ?? [],
+    });
+    setLoading(false);
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    void (async () => {
+      if (active) await loadAll();
+    })();
+    return () => {
+      active = false;
+    };
+  }, [loadAll]);
+
+  function sectionOf(key: string): SectionMeta | undefined {
+    return data.sections.find((s) => s.key === key);
+  }
+
+  function switchTab(tab: SectionTab) {
+    setActiveTab(tab);
+    if (tab === "navbar") setSelected({ kind: "nav-brand" });
+    else if (tab === "hero") setSelected({ kind: "hero-headline" });
+    else if (tab === "services") setSelected({ kind: "section-meta", id: undefined });
+    else if (tab === "work") setSelected({ kind: "section-meta" });
+    else if (tab === "process") setSelected({ kind: "section-meta" });
+    else if (tab === "about") setSelected({ kind: "about-bio" });
+    else if (tab === "faq") setSelected({ kind: "section-meta" });
+    else if (tab === "contact") setSelected({ kind: "section-meta" });
+    else setSelected({ kind: tab });
+  }
+
+  async function saveSettings() {
+    setSaving(true);
+    try {
+      const res = await fetch("/api/admin/settings", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(data.settings),
+      });
+      const json = (await res.json().catch(() => ({}))) as { error?: string };
+      showToast(res.ok ? "ok" : "err", res.ok ? "Settings saved" : json.error || "Save failed");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function saveHero() {
+    setSaving(true);
+    try {
+      const res = await fetch("/api/admin/hero", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(data.hero),
+      });
+      const json = (await res.json().catch(() => ({}))) as { error?: string };
+      showToast(res.ok ? "ok" : "err", res.ok ? "Hero saved" : json.error || "Save failed");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function saveSectionMeta(key: string) {
+    const s = sectionOf(key);
+    if (!s) return;
+    setSaving(true);
+    try {
+      const res = await fetch(`/api/admin/sections/${key}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          heading: s.heading,
+          subheading: s.subheading,
+          sortOrder: Number(s.sortOrder),
+          isVisible: Boolean(s.isVisible),
+        }),
+      });
+      showToast(res.ok ? "ok" : "err", res.ok ? "Section updated" : "Save failed");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function saveRow(resource: string, row: AnyRow) {
+    setSaving(true);
+    try {
+      const res = await fetch(`/api/admin/${resource}/${row.id}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(row),
+      });
+      const json = (await res.json().catch(() => ({}))) as { error?: string; item?: AnyRow };
+      if (!res.ok) {
+        showToast("err", json.error || "Save failed");
+        return;
+      }
+      showToast("ok", "Saved to live site");
+      await loadAll();
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function createRow(resource: string, payload: Record<string, unknown>, targetKind: string) {
+    setSaving(true);
+    try {
+      const res = await fetch(`/api/admin/${resource}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const json = (await res.json().catch(() => ({}))) as { error?: string; item?: AnyRow };
+      if (!res.ok || !json.item) {
+        showToast("err", json.error || "Could not create item");
+        return;
+      }
+      showToast("ok", "Item added");
+      await loadAll();
+      setSelected({ kind: targetKind, id: json.item.id });
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function deleteRow(resource: string, id: number, label: string) {
+    if (!window.confirm(`Delete "${label}"?`)) return;
+    setSaving(true);
+    try {
+      const res = await fetch(`/api/admin/${resource}/${id}`, { method: "DELETE" });
+      const json = (await res.json().catch(() => ({}))) as { error?: string };
+      if (!res.ok) {
+        showToast("err", json.error || "Delete failed");
+        return;
+      }
+      showToast("ok", "Deleted");
+      await loadAll();
+      setSelected({ kind: "section-meta" });
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function moveRow(
+    resource: "nav-items" | "social-links" | "services" | "projects" | "process-steps" | "faqs",
+    list: AnyRow[],
+    index: number,
+    direction: -1 | 1,
+  ) {
+    const targetIdx = index + direction;
+    if (targetIdx < 0 || targetIdx >= list.length) return;
+    const copy = [...list];
+    const [moved] = copy.splice(index, 1);
+    copy.splice(targetIdx, 0, moved);
+    const items = copy.map((row, idx) => ({ id: row.id, sortOrder: idx + 1 }));
+    const res = await fetch("/api/admin/reorder", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ resource, items }),
+    });
+    if (res.ok) {
+      showToast("ok", "Order updated");
+      await loadAll();
+    } else {
+      showToast("err", "Could not reorder");
+    }
+  }
+
+  function updateLocalRow(key: keyof EditorState, id: number, patch: Record<string, unknown>) {
+    setData((prev) => ({
+      ...prev,
+      [key]: (prev[key] as AnyRow[]).map((r) => (r.id === id ? { ...r, ...patch } : r)),
+    }));
+  }
+
+  function updateLocalSection(sectionKey: string, patch: Partial<SectionMeta>) {
+    setData((prev) => ({
+      ...prev,
+      sections: prev.sections.map((s) => (s.key === sectionKey ? { ...s, ...patch } : s)),
+    }));
+  }
+
+  async function handleLogout() {
+    await fetch("/api/admin/logout", { method: "POST" });
+    router.push("/admin/login");
+    router.refresh();
+  }
+
+  const catNameById = new Map(data.categories.map((c) => [c.id, String(c.name)]));
+  const catSlugById = new Map(data.categories.map((c) => [c.id, String(c.slug)]));
+  const filteredProjects = data.projects.filter(
+    (p) => workFilter === "all" || catSlugById.get(Number(p.categoryId)) === workFilter,
+  );
+
+  const showInspector = activeTab !== "inbox" && activeTab !== "account";
+
+  function renderCanvas(): ReactNode {
+    if (loading) {
+      return <div className="p-10 text-sm text-muted">Loading studio editor...</div>;
+    }
+
+    if (activeTab === "inbox") {
+      return (
+        <div className="mx-auto max-w-4xl p-6">
+          <InboxPanel />
+        </div>
+      );
+    }
+
+    if (activeTab === "account") {
+      return (
+        <div className="mx-auto max-w-md p-6">
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              void (async () => {
+                const res = await fetch("/api/admin/password", {
+                  method: "PUT",
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify(newPwd),
+                });
+                const json = (await res.json().catch(() => ({}))) as { error?: string };
+                if (res.ok) {
+                  setNewPwd({ currentPassword: "", newPassword: "" });
+                  showToast("ok", "Password updated. Old cookies invalidated.");
+                } else {
+                  showToast("err", json.error || "Update failed");
+                }
+              })();
+            }}
+            className="bento-card space-y-4 p-6"
+          >
+            <h2 className="font-display text-xl text-fg">Change password</h2>
+            <p className="text-xs text-muted">
+              Signed in as <span className="text-fg">{username}</span>
+            </p>
+            <div className="space-y-1.5">
+              <label className="block text-xs text-muted">Current password</label>
+              <input
+                type="password"
+                required
+                value={newPwd.currentPassword}
+                onChange={(e) => setNewPwd({ ...newPwd, currentPassword: e.target.value })}
+                className="h-10 w-full rounded-lg border border-border bg-bg px-3 text-sm text-fg"
+              />
+            </div>
+            <div className="space-y-1.5">
+              <label className="block text-xs text-muted">New password (min 8 chars)</label>
+              <input
+                type="password"
+                required
+                minLength={8}
+                value={newPwd.newPassword}
+                onChange={(e) => setNewPwd({ ...newPwd, newPassword: e.target.value })}
+                className="h-10 w-full rounded-lg border border-border bg-bg px-3 text-sm text-fg"
+              />
+            </div>
+            <button type="submit" className="bento-btn-primary h-10 w-full text-sm cursor-pointer">
+              Update password
+            </button>
+          </form>
+        </div>
+      );
+    }
+
+    if (activeTab === "settings") {
+      return (
+        <div className="mx-auto max-w-3xl space-y-5 p-6">
+          <div className="space-y-1">
+            <p className="font-mono text-xs text-accent">Global settings</p>
+            <h2 className="font-display text-2xl text-fg">Site identity &amp; SEO</h2>
+          </div>
+          <div className="bento-card grid gap-4 p-6 sm:grid-cols-2">
+            <TextField
+              label="Site name"
+              value={String(data.settings.siteName ?? "")}
+              onChange={(v) => setData({ ...data, settings: { ...data.settings, siteName: v } })}
+            />
+            <TextField
+              label="Public email"
+              value={String(data.settings.publicEmail ?? "")}
+              onChange={(v) => setData({ ...data, settings: { ...data.settings, publicEmail: v } })}
+            />
+            <TextField
+              label="Location"
+              value={String(data.settings.location ?? "")}
+              onChange={(v) => setData({ ...data, settings: { ...data.settings, location: v } })}
+            />
+            <TextField
+              label="WhatsApp number"
+              value={String(data.settings.whatsappNumber ?? "")}
+              onChange={(v) => setData({ ...data, settings: { ...data.settings, whatsappNumber: v } })}
+            />
+            <div className="sm:col-span-2">
+              <TextField
+                label="Headline"
+                value={String(data.settings.headline ?? "")}
+                onChange={(v) => setData({ ...data, settings: { ...data.settings, headline: v } })}
+              />
+            </div>
+            <div className="sm:col-span-2">
+              <TextField
+                label="SEO title"
+                value={String(data.settings.seoTitle ?? "")}
+                onChange={(v) => setData({ ...data, settings: { ...data.settings, seoTitle: v } })}
+              />
+            </div>
+            <div className="sm:col-span-2">
+              <TextField
+                label="SEO description"
+                multiline
+                value={String(data.settings.seoDescription ?? "")}
+                onChange={(v) => setData({ ...data, settings: { ...data.settings, seoDescription: v } })}
+              />
+            </div>
+            <div className="sm:col-span-2 space-y-2">
+              <TextField
+                label="CV PDF URL"
+                value={String(data.settings.cvUrl ?? "")}
+                onChange={(v) => setData({ ...data, settings: { ...data.settings, cvUrl: v } })}
+              />
+              <UploadButton
+                folder="creative-portfolio/cv"
+                accept="application/pdf"
+                label="Upload CV PDF"
+                onUploaded={(url) =>
+                  setData((prev) => ({ ...prev, settings: { ...prev.settings, cvUrl: url } }))
+                }
+              />
+            </div>
+            <TextField
+              label="Footer text"
+              value={String(data.settings.footerText ?? "")}
+              onChange={(v) => setData({ ...data, settings: { ...data.settings, footerText: v } })}
+            />
+            <ToggleField
+              label="Show floating WhatsApp"
+              checked={Boolean(data.settings.whatsappEnabled)}
+              onChange={(v) => setData({ ...data, settings: { ...data.settings, whatsappEnabled: v } })}
+            />
+          </div>
+          <div className="flex justify-end">
+            <button
+              type="button"
+              onClick={() => void saveSettings()}
+              disabled={saving}
+              className="bento-btn-primary inline-flex h-10 items-center gap-2 px-5 text-sm cursor-pointer disabled:opacity-60"
+            >
+              <Check className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
+              Save settings
+            </button>
+          </div>
+        </div>
+      );
+    }
+
+    if (activeTab === "navbar") {
+      return (
+        <div className="mx-auto max-w-4xl space-y-6 p-6">
+          <p className="font-mono text-xs text-muted">
+            Click logo, any menu link, or CTA button to edit it on the right
+          </p>
+          <div className="bento-card flex flex-wrap items-center justify-between gap-4 px-5 py-4">
+            <button
+              type="button"
+              onClick={() => setSelected({ kind: "nav-brand" })}
+              className={`inline-flex items-center gap-2.5 rounded-lg px-2 py-1 text-left cursor-pointer ${selectRing(selected.kind === "nav-brand")}`}
+            >
+              {data.settings.logoUrl ? (
+                /* eslint-disable-next-line @next/next/no-img-element */
+                <img
+                  src={String(data.settings.logoUrl)}
+                  alt="Logo"
+                  className="h-8 w-auto max-w-[120px] rounded object-contain"
+                />
+              ) : null}
+              <span className="font-display text-base text-fg">
+                {String(data.settings.logoText || data.settings.siteName || "Your Name")}
+              </span>
+            </button>
+
+            <div className="flex flex-wrap items-center gap-2">
+              {data.navItems.map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => setSelected({ kind: "nav-item", id: item.id })}
+                  className={`rounded-lg px-3 py-1.5 text-sm cursor-pointer ${
+                    item.isVisible ? "text-fg-secondary" : "text-muted line-through opacity-60"
+                  } ${selectRing(selected.kind === "nav-item" && selected.id === item.id)}`}
+                >
+                  {String(item.label)}
+                </button>
+              ))}
+              <button
+                type="button"
+                onClick={() =>
+                  void createRow(
+                    "nav-items",
+                    { label: "New Link", href: "#work", sortOrder: data.navItems.length + 1, isVisible: true },
+                    "nav-item",
+                  )
+                }
+                className="inline-flex h-8 items-center gap-1 rounded-lg border border-dashed border-border-strong px-2.5 text-xs text-muted hover:text-fg cursor-pointer"
+              >
+                <Plus className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden="true" /> Add link
+              </button>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setSelected({ kind: "nav-cta" })}
+              className={`bento-btn-secondary h-9 px-4 text-sm cursor-pointer ${
+                data.settings.headerCtaVisible === false ? "opacity-50" : ""
+              } ${selectRing(selected.kind === "nav-cta")}`}
+            >
+              {String(data.settings.headerCtaLabel || "Hire Me")}
+            </button>
+          </div>
+        </div>
+      );
+    }
+
+    if (activeTab === "hero") {
+      return (
+        <div className="mx-auto max-w-5xl space-y-6 p-6">
+          <p className="font-mono text-xs text-muted">
+            Click any text, button, or showreel frame to customize it
+          </p>
+          <div className="bento-card grid items-center gap-8 p-6 sm:p-10 lg:grid-cols-12">
+            <div className="space-y-5 lg:col-span-6">
+              <button
+                type="button"
+                onClick={() => setSelected({ kind: "hero-badge" })}
+                className={`inline-flex items-center gap-2 rounded-lg px-2 py-1 text-xs text-muted cursor-pointer ${
+                  data.hero.badgeVisible === false ? "opacity-40 line-through" : ""
+                } ${selectRing(selected.kind === "hero-badge")}`}
+              >
+                <span className="h-1.5 w-1.5 rounded-full bg-accent" aria-hidden="true" />
+                <span>{String(data.hero.badgeText || "Availability badge")}</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setSelected({ kind: "hero-headline" })}
+                className={`block w-full rounded-xl p-2 text-left cursor-pointer ${selectRing(selected.kind === "hero-headline")}`}
+              >
+                <h1 className="font-display text-3xl leading-[1.08] text-fg sm:text-4xl">
+                  {String(data.hero.headline || "Your headline")}
+                </h1>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setSelected({ kind: "hero-subhead" })}
+                className={`block w-full rounded-xl p-2 text-left cursor-pointer ${selectRing(selected.kind === "hero-subhead")}`}
+              >
+                <p className="text-sm leading-relaxed text-fg-secondary">
+                  {String(data.hero.subheadline || "Short supporting sentence")}
+                </p>
+              </button>
+
+              <div className="flex flex-wrap gap-3 pt-1">
+                <button
+                  type="button"
+                  onClick={() => setSelected({ kind: "hero-cta-1" })}
+                  className={`bento-btn-primary h-10 px-4 text-sm cursor-pointer ${
+                    data.hero.primaryCtaVisible === false ? "opacity-40" : ""
+                  } ${selectRing(selected.kind === "hero-cta-1")}`}
+                >
+                  {String(data.hero.primaryCtaLabel || "Primary CTA")}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSelected({ kind: "hero-cta-2" })}
+                  className={`bento-btn-secondary h-10 px-4 text-sm cursor-pointer ${
+                    data.hero.secondaryCtaVisible === false ? "opacity-40" : ""
+                  } ${selectRing(selected.kind === "hero-cta-2")}`}
+                >
+                  {String(data.hero.secondaryCtaLabel || "Secondary CTA")}
+                </button>
+              </div>
+            </div>
+
+            <div className="lg:col-span-6">
+              <button
+                type="button"
+                onClick={() => setSelected({ kind: "hero-media" })}
+                className={`block w-full rounded-2xl border border-border bg-bg p-4 text-left cursor-pointer ${
+                  data.hero.showreelVisible === false ? "opacity-40" : ""
+                } ${selectRing(selected.kind === "hero-media")}`}
+              >
+                <div className="flex aspect-video flex-col justify-between rounded-xl border border-border bg-surface p-4">
+                  <div className="flex items-center justify-between font-mono text-[11px] text-muted tabular-nums">
+                    <span>16:9</span>
+                    <span>{String(data.hero.showreelDuration || "Hidden")}</span>
+                  </div>
+                  <div className="flex flex-col items-center gap-2 text-center">
+                    <span className="flex h-10 w-10 items-center justify-center rounded-full border border-border-strong bg-bg text-fg">
+                      <Play className="h-4 w-4 ml-0.5" strokeWidth={1.5} aria-hidden="true" />
+                    </span>
+                    <span className="text-xs text-fg">
+                      {String(data.hero.showreelTitle || "Selected reel preview")}
+                    </span>
+                    <span className="text-[11px] text-muted">
+                      {data.hero.showreelYoutubeUrl ? "YouTube linked" : "Click to add YouTube URL or toggle visibility"}
+                    </span>
+                  </div>
+                  <div className="h-1 w-full rounded bg-surface-2">
+                    <div className="h-full w-2/5 rounded bg-accent" />
+                  </div>
+                </div>
+              </button>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    if (activeTab === "services") {
+      const meta = sectionOf("services");
+      return (
+        <div className="mx-auto max-w-5xl space-y-6 p-6">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <button
+              type="button"
+              onClick={() => setSelected({ kind: "section-meta" })}
+              className={`rounded-xl px-2 py-1 text-left cursor-pointer ${selectRing(selected.kind === "section-meta")}`}
+            >
+              <h2 className="font-display text-2xl text-fg">{meta?.heading || "Services"}</h2>
+              <p className="text-xs text-muted">{meta?.subheading || "Click to edit heading"}</p>
+            </button>
+            <button
+              type="button"
+              onClick={() =>
+                void createRow(
+                  "services",
+                  {
+                    slug: `service-${Date.now()}`,
+                    title: "New Service",
+                    shortDescription: "Short service summary",
+                    isLead: false,
+                    isHighlighted: true,
+                    sortOrder: data.services.length + 1,
+                    isVisible: true,
+                  },
+                  "service",
+                )
+              }
+              className="bento-btn-secondary inline-flex h-9 items-center gap-1.5 px-3 text-xs cursor-pointer"
+            >
+              <Plus className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden="true" /> Add service
+            </button>
+          </div>
+
+          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-12">
+            {data.services.map((svc, idx) => {
+              const isLead = Boolean(svc.isLead);
+              return (
+                <button
+                  key={svc.id}
+                  type="button"
+                  onClick={() => setSelected({ kind: "service", id: svc.id })}
+                  className={`bento-card flex flex-col p-5 text-left cursor-pointer ${
+                    isLead ? "md:col-span-2 lg:col-span-6 bg-surface-2/60" : "md:col-span-1 lg:col-span-3"
+                  } ${svc.isVisible === false ? "opacity-45" : ""} ${selectRing(selected.kind === "service" && selected.id === svc.id)}`}
+                >
+                  <div className="mb-4 flex items-center justify-between font-mono text-[11px] text-muted tabular-nums">
+                    <span>{String(idx + 1).padStart(2, "0")}</span>
+                    <span>{svc.isVisible === false ? "Hidden" : isLead ? "Lead" : "Visible"}</span>
+                  </div>
+                  <h3 className="font-display text-lg text-fg">{String(svc.title)}</h3>
+                  <p className="mt-1.5 text-xs text-fg-secondary line-clamp-3">
+                    {String(svc.shortDescription || "")}
+                  </p>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      );
+    }
+
+    if (activeTab === "work") {
+      const meta = sectionOf("work");
+      return (
+        <div className="mx-auto max-w-5xl space-y-6 p-6">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <button
+              type="button"
+              onClick={() => setSelected({ kind: "section-meta" })}
+              className={`rounded-xl px-2 py-1 text-left cursor-pointer ${selectRing(selected.kind === "section-meta")}`}
+            >
+              <h2 className="font-display text-2xl text-fg">{meta?.heading || "Selected Work"}</h2>
+              <p className="text-xs text-muted">{meta?.subheading || "Click to edit section heading"}</p>
+            </button>
+            <button
+              type="button"
+              onClick={() =>
+                void createRow(
+                  "projects",
+                  {
+                    slug: `project-${Date.now()}`,
+                    title: "New Project",
+                    summary: "Short project summary",
+                    categoryId: data.categories[0]?.id ?? 1,
+                    status: "draft",
+                    format: "16:9",
+                    isPractice: true,
+                    practiceLabel: "Practice / Concept",
+                    sortOrder: data.projects.length + 1,
+                    isVisible: true,
+                  },
+                  "project",
+                )
+              }
+              className="bento-btn-primary inline-flex h-9 items-center gap-1.5 px-3 text-xs cursor-pointer"
+            >
+              <Plus className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden="true" /> New project
+            </button>
+          </div>
+
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={() => setWorkFilter("all")}
+              className={`rounded-lg border px-3 py-1 text-xs cursor-pointer ${
+                workFilter === "all"
+                  ? "border-accent/50 bg-accent-soft text-accent"
+                  : "border-border bg-surface text-muted"
+              }`}
+            >
+              All ({data.projects.length})
+            </button>
+            {data.categories.map((cat) => (
+              <button
+                key={cat.id}
+                type="button"
+                onClick={() => setWorkFilter(String(cat.slug))}
+                className={`rounded-lg border px-3 py-1 text-xs cursor-pointer ${
+                  workFilter === String(cat.slug)
+                    ? "border-accent/50 bg-accent-soft text-accent"
+                    : "border-border bg-surface text-muted"
+                }`}
+              >
+                {String(cat.name)}
+              </button>
+            ))}
+          </div>
+
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {filteredProjects.map((project) => (
+              <button
+                key={project.id}
+                type="button"
+                onClick={() => setSelected({ kind: "project", id: project.id })}
+                className={`bento-card flex flex-col overflow-hidden text-left cursor-pointer ${
+                  project.isVisible === false ? "opacity-45" : ""
+                } ${selectRing(selected.kind === "project" && selected.id === project.id)}`}
+              >
+                <div className="flex aspect-[16/9] items-center justify-center border-b border-border bg-bg text-xs text-muted">
+                  {project.coverUrl ? (
+                    /* eslint-disable-next-line @next/next/no-img-element */
+                    <img
+                      src={String(project.coverUrl)}
+                      alt={String(project.title)}
+                      className="h-full w-full object-cover"
+                    />
+                  ) : (
+                    <span className="font-mono">{String(project.format || "16:9")} preview</span>
+                  )}
+                </div>
+                <div className="space-y-1.5 p-4">
+                  <div className="flex items-center justify-between font-mono text-[11px] text-muted">
+                    <span>{catNameById.get(Number(project.categoryId)) || "Category"}</span>
+                    <span>{String(project.status)}</span>
+                  </div>
+                  <h3 className="font-display text-base text-fg">{String(project.title)}</h3>
+                  <p className="line-clamp-2 text-xs text-fg-secondary">
+                    {String(project.summary || "")}
+                  </p>
+                </div>
+              </button>
+            ))}
+          </div>
+        </div>
+      );
+    }
+
+    if (activeTab === "process") {
+      const meta = sectionOf("process");
+      return (
+        <div className="mx-auto max-w-5xl space-y-6 p-6">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <button
+              type="button"
+              onClick={() => setSelected({ kind: "section-meta" })}
+              className={`rounded-xl px-2 py-1 text-left cursor-pointer ${selectRing(selected.kind === "section-meta")}`}
+            >
+              <h2 className="font-display text-2xl text-fg">{meta?.heading || "How I Work"}</h2>
+              <p className="text-xs text-muted">{meta?.subheading || "Click any step to edit"}</p>
+            </button>
+            <button
+              type="button"
+              onClick={() =>
+                void createRow(
+                  "process-steps",
+                  {
+                    stepNumber: String(data.processSteps.length + 1).padStart(2, "0"),
+                    title: "New Step",
+                    description: "Describe this step",
+                    sortOrder: data.processSteps.length + 1,
+                    isVisible: true,
+                  },
+                  "process",
+                )
+              }
+              className="bento-btn-secondary inline-flex h-9 items-center gap-1.5 px-3 text-xs cursor-pointer"
+            >
+              <Plus className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden="true" /> Add step
+            </button>
+          </div>
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {data.processSteps.map((step) => (
+              <button
+                key={step.id}
+                type="button"
+                onClick={() => setSelected({ kind: "process", id: step.id })}
+                className={`bento-card p-5 text-left cursor-pointer ${selectRing(selected.kind === "process" && selected.id === step.id)}`}
+              >
+                <span className="font-mono text-xs text-accent tabular-nums">
+                  {String(step.stepNumber)}
+                </span>
+                <h3 className="mt-3 font-display text-base text-fg">{String(step.title)}</h3>
+                <p className="mt-1.5 text-xs text-fg-secondary">{String(step.description || "")}</p>
+              </button>
+            ))}
+          </div>
+        </div>
+      );
+    }
+
+    if (activeTab === "about") {
+      return (
+        <div className="mx-auto max-w-5xl space-y-6 p-6">
+          <button
+            type="button"
+            onClick={() => setSelected({ kind: "about-bio" })}
+            className={`bento-card block w-full p-6 text-left cursor-pointer ${selectRing(selected.kind === "about-bio")}`}
+          >
+            <p className="font-mono text-xs text-accent">Background / Bio</p>
+            <p className="mt-2 text-sm text-fg-secondary">
+              {String(data.settings.bio || "Click to write your short bio")}
+            </p>
+          </button>
+
+          <div className="grid gap-4 md:grid-cols-3">
+            <div className="bento-card space-y-3 p-5">
+              <div className="flex items-center justify-between">
+                <h3 className="font-display text-base text-fg">Tools</h3>
+                <button
+                  type="button"
+                  onClick={() =>
+                    void createRow(
+                      "skills",
+                      { name: "New Tool", groupLabel: "Video Editing", sortOrder: data.skills.length + 1, isVisible: true },
+                      "skill",
+                    )
+                  }
+                  className="text-xs text-accent hover:underline cursor-pointer"
+                >
+                  + Add
+                </button>
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                {data.skills.map((s) => (
+                  <button
+                    key={s.id}
+                    type="button"
+                    onClick={() => setSelected({ kind: "skill", id: s.id })}
+                    className={`rounded-md border border-border bg-bg px-2.5 py-1 text-xs text-fg cursor-pointer ${selectRing(selected.kind === "skill" && selected.id === s.id)}`}
+                  >
+                    {String(s.name)}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="bento-card space-y-3 p-5">
+              <div className="flex items-center justify-between">
+                <h3 className="font-display text-base text-fg">Education</h3>
+                <button
+                  type="button"
+                  onClick={() =>
+                    void createRow(
+                      "education",
+                      { degree: "Degree Name", institution: "Institution", period: "2020–2024", sortOrder: data.education.length + 1, isVisible: true },
+                      "education",
+                    )
+                  }
+                  className="text-xs text-accent hover:underline cursor-pointer"
+                >
+                  + Add
+                </button>
+              </div>
+              <div className="space-y-2">
+                {data.education.map((e) => (
+                  <button
+                    key={e.id}
+                    type="button"
+                    onClick={() => setSelected({ kind: "education", id: e.id })}
+                    className={`block w-full rounded-lg border border-border bg-bg p-3 text-left cursor-pointer ${selectRing(selected.kind === "education" && selected.id === e.id)}`}
+                  >
+                    <p className="text-xs font-medium text-fg">{String(e.degree)}</p>
+                    <p className="text-[11px] text-muted">{String(e.institution)}</p>
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="bento-card space-y-3 p-5">
+              <div className="flex items-center justify-between">
+                <h3 className="font-display text-base text-fg">Certifications</h3>
+                <button
+                  type="button"
+                  onClick={() =>
+                    void createRow(
+                      "certifications",
+                      { title: "Certificate Title", issuer: "Issuer", issueYear: "2025", sortOrder: data.certifications.length + 1, isVisible: true },
+                      "certification",
+                    )
+                  }
+                  className="text-xs text-accent hover:underline cursor-pointer"
+                >
+                  + Add
+                </button>
+              </div>
+              <div className="space-y-2">
+                {data.certifications.map((c) => (
+                  <button
+                    key={c.id}
+                    type="button"
+                    onClick={() => setSelected({ kind: "certification", id: c.id })}
+                    className={`block w-full rounded-lg border border-border bg-bg p-3 text-left cursor-pointer ${selectRing(selected.kind === "certification" && selected.id === c.id)}`}
+                  >
+                    <p className="text-xs font-medium text-fg">{String(c.title)}</p>
+                    <p className="text-[11px] text-muted">{String(c.issuer)}</p>
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    if (activeTab === "faq") {
+      const meta = sectionOf("faq");
+      return (
+        <div className="mx-auto max-w-4xl space-y-6 p-6">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <button
+              type="button"
+              onClick={() => setSelected({ kind: "section-meta" })}
+              className={`rounded-xl px-2 py-1 text-left cursor-pointer ${selectRing(selected.kind === "section-meta")}`}
+            >
+              <h2 className="font-display text-2xl text-fg">{meta?.heading || "FAQ"}</h2>
+              <p className="text-xs text-muted">{meta?.subheading || "Click any question to edit"}</p>
+            </button>
+            <button
+              type="button"
+              onClick={() =>
+                void createRow(
+                  "faqs",
+                  { question: "New question?", answer: "Clear concise answer.", sortOrder: data.faqs.length + 1, isVisible: true },
+                  "faq",
+                )
+              }
+              className="bento-btn-secondary inline-flex h-9 items-center gap-1.5 px-3 text-xs cursor-pointer"
+            >
+              <Plus className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden="true" /> Add FAQ
+            </button>
+          </div>
+          <div className="space-y-3">
+            {data.faqs.map((f) => (
+              <button
+                key={f.id}
+                type="button"
+                onClick={() => setSelected({ kind: "faq", id: f.id })}
+                className={`bento-card block w-full p-5 text-left cursor-pointer ${selectRing(selected.kind === "faq" && selected.id === f.id)}`}
+              >
+                <p className="font-display text-base text-fg">{String(f.question)}</p>
+                <p className="mt-1.5 text-xs text-fg-secondary">{String(f.answer)}</p>
+              </button>
+            ))}
+          </div>
+        </div>
+      );
+    }
+
+    // contact
+    const meta = sectionOf("contact");
+    return (
+      <div className="mx-auto max-w-4xl space-y-6 p-6">
+        <button
+          type="button"
+          onClick={() => setSelected({ kind: "section-meta" })}
+          className={`bento-card block w-full p-6 text-left cursor-pointer ${selectRing(selected.kind === "section-meta")}`}
+        >
+          <h2 className="font-display text-2xl text-fg">{meta?.heading || "Start a project"}</h2>
+          <p className="mt-1 text-sm text-fg-secondary">{meta?.subheading || ""}</p>
+        </button>
+
+        <div className="bento-card space-y-4 p-6">
+          <div className="flex items-center justify-between">
+            <h3 className="font-display text-base text-fg">Social links</h3>
+            <button
+              type="button"
+              onClick={() =>
+                void createRow(
+                  "social-links",
+                  { platform: "website", label: "New Link", url: "https://example.com", sortOrder: data.socialLinks.length + 1, isVisible: true },
+                  "social",
+                )
+              }
+              className="bento-btn-secondary inline-flex h-8 items-center gap-1 px-2.5 text-xs cursor-pointer"
+            >
+              <Plus className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden="true" /> Add social
+            </button>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {data.socialLinks.map((s) => (
+              <button
+                key={s.id}
+                type="button"
+                onClick={() => setSelected({ kind: "social", id: s.id })}
+                className={`inline-flex items-center gap-1.5 rounded-lg border border-border bg-bg px-3 py-2 text-xs text-fg cursor-pointer ${selectRing(selected.kind === "social" && selected.id === s.id)}`}
+              >
+                {String(s.label)}
+                <ArrowUpRight className="h-3 w-3 text-muted" strokeWidth={1.5} aria-hidden="true" />
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  function renderInspector(): ReactNode {
+    const k = selected.kind;
+
+    if (k === "section-meta") {
+      const s = sectionOf(activeTab);
+      if (!s) return <p className="text-xs text-muted">Select an item on the canvas to edit.</p>;
+      return (
+        <div className="space-y-4">
+          <p className="font-mono text-xs text-accent">Section · {s.key}</p>
+          <TextField
+            label="Heading"
+            value={s.heading}
+            onChange={(v) => updateLocalSection(s.key, { heading: v })}
+          />
+          <TextField
+            label="Subheading"
+            multiline
+            value={s.subheading}
+            onChange={(v) => updateLocalSection(s.key, { subheading: v })}
+          />
+          <ToggleField
+            label="Visible on site"
+            checked={Boolean(s.isVisible)}
+            onChange={(v) => updateLocalSection(s.key, { isVisible: v })}
+          />
+          <button
+            type="button"
+            onClick={() => void saveSectionMeta(s.key)}
+            disabled={saving}
+            className="bento-btn-primary h-9 w-full text-xs cursor-pointer"
+          >
+            Save section
+          </button>
+        </div>
+      );
+    }
+
+    if (k === "nav-brand" || k === "nav-cta") {
+      return (
+        <div className="space-y-4">
+          <p className="font-mono text-xs text-accent">
+            {k === "nav-brand" ? "Brand / Logo" : "Header CTA Button"}
+          </p>
+          {k === "nav-brand" ? (
+            <>
+              <TextField
+                label="Logo text"
+                value={String(data.settings.logoText ?? "")}
+                onChange={(v) => setData({ ...data, settings: { ...data.settings, logoText: v } })}
+              />
+              <TextField
+                label="Logo image URL"
+                value={String(data.settings.logoUrl ?? "")}
+                onChange={(v) => setData({ ...data, settings: { ...data.settings, logoUrl: v } })}
+              />
+              <UploadButton
+                folder="creative-portfolio/logos"
+                label="Upload logo"
+                onUploaded={(url) =>
+                  setData((prev) => ({ ...prev, settings: { ...prev.settings, logoUrl: url } }))
+                }
+              />
+            </>
+          ) : (
+            <>
+              <TextField
+                label="Button text"
+                value={String(data.settings.headerCtaLabel ?? "")}
+                onChange={(v) => setData({ ...data, settings: { ...data.settings, headerCtaLabel: v } })}
+              />
+              <TextField
+                label="Button link"
+                value={String(data.settings.headerCtaHref ?? "#contact")}
+                onChange={(v) => setData({ ...data, settings: { ...data.settings, headerCtaHref: v } })}
+              />
+              <ToggleField
+                label="Show CTA button"
+                checked={data.settings.headerCtaVisible !== false}
+                onChange={(v) => setData({ ...data, settings: { ...data.settings, headerCtaVisible: v } })}
+              />
+            </>
+          )}
+          <button
+            type="button"
+            onClick={() => void saveSettings()}
+            disabled={saving}
+            className="bento-btn-primary h-9 w-full text-xs cursor-pointer"
+          >
+            Save changes
+          </button>
+        </div>
+      );
+    }
+
+    if (k === "nav-item") {
+      const idx = data.navItems.findIndex((r) => r.id === selected.id);
+      const row = data.navItems[idx];
+      if (!row) return null;
+      return (
+        <div className="space-y-4">
+          <p className="font-mono text-xs text-accent">Navigation Link</p>
+          <TextField label="Label" value={String(row.label ?? "")} onChange={(v) => updateLocalRow("navItems", row.id, { label: v })} />
+          <TextField label="Link / hash" value={String(row.href ?? "")} onChange={(v) => updateLocalRow("navItems", row.id, { href: v })} />
+          <ToggleField label="Visible" checked={Boolean(row.isVisible)} onChange={(v) => updateLocalRow("navItems", row.id, { isVisible: v })} />
+          <div className="flex gap-2">
+            <button type="button" onClick={() => void moveRow("nav-items", data.navItems, idx, -1)} className="bento-btn-secondary flex h-8 flex-1 items-center justify-center gap-1 text-xs cursor-pointer">
+              <ArrowUp className="h-3.5 w-3.5" strokeWidth={1.5} /> Earlier
+            </button>
+            <button type="button" onClick={() => void moveRow("nav-items", data.navItems, idx, 1)} className="bento-btn-secondary flex h-8 flex-1 items-center justify-center gap-1 text-xs cursor-pointer">
+              <ArrowDown className="h-3.5 w-3.5" strokeWidth={1.5} /> Later
+            </button>
+          </div>
+          <button type="button" onClick={() => void saveRow("nav-items", row)} className="bento-btn-primary h-9 w-full text-xs cursor-pointer">Save link</button>
+          <button type="button" onClick={() => void deleteRow("nav-items", row.id, String(row.label))} className="inline-flex h-8 w-full items-center justify-center gap-1 rounded-lg border border-negative/40 text-xs text-negative cursor-pointer">
+            <Trash2 className="h-3.5 w-3.5" strokeWidth={1.5} /> Delete
+          </button>
+        </div>
+      );
+    }
+
+    if (k.startsWith("hero-")) {
+      return (
+        <div className="space-y-4">
+          <p className="font-mono text-xs text-accent">Hero Inspector</p>
+          {k === "hero-badge" ? (
+            <>
+              <TextField label="Status text" value={String(data.hero.badgeText ?? "")} onChange={(v) => setData({ ...data, hero: { ...data.hero, badgeText: v } })} />
+              <ToggleField label="Show status line" checked={Boolean(data.hero.badgeVisible)} onChange={(v) => setData({ ...data, hero: { ...data.hero, badgeVisible: v } })} />
+            </>
+          ) : null}
+          {k === "hero-headline" ? (
+            <TextField label="Headline" multiline value={String(data.hero.headline ?? "")} onChange={(v) => setData({ ...data, hero: { ...data.hero, headline: v } })} />
+          ) : null}
+          {k === "hero-subhead" ? (
+            <TextField label="Subheadline" multiline value={String(data.hero.subheadline ?? "")} onChange={(v) => setData({ ...data, hero: { ...data.hero, subheadline: v } })} />
+          ) : null}
+          {k === "hero-cta-1" ? (
+            <>
+              <TextField label="Button text" value={String(data.hero.primaryCtaLabel ?? "")} onChange={(v) => setData({ ...data, hero: { ...data.hero, primaryCtaLabel: v } })} />
+              <TextField label="Link" value={String(data.hero.primaryCtaHref ?? "")} onChange={(v) => setData({ ...data, hero: { ...data.hero, primaryCtaHref: v } })} />
+              <ToggleField label="Show button" checked={Boolean(data.hero.primaryCtaVisible)} onChange={(v) => setData({ ...data, hero: { ...data.hero, primaryCtaVisible: v } })} />
+            </>
+          ) : null}
+          {k === "hero-cta-2" ? (
+            <>
+              <TextField label="Button text" value={String(data.hero.secondaryCtaLabel ?? "")} onChange={(v) => setData({ ...data, hero: { ...data.hero, secondaryCtaLabel: v } })} />
+              <TextField label="Link" value={String(data.hero.secondaryCtaHref ?? "")} onChange={(v) => setData({ ...data, hero: { ...data.hero, secondaryCtaHref: v } })} />
+              <ToggleField label="Show button" checked={Boolean(data.hero.secondaryCtaVisible)} onChange={(v) => setData({ ...data, hero: { ...data.hero, secondaryCtaVisible: v } })} />
+            </>
+          ) : null}
+          {k === "hero-media" ? (
+            <>
+              <TextField label="Showreel title" value={String(data.hero.showreelTitle ?? "")} onChange={(v) => setData({ ...data, hero: { ...data.hero, showreelTitle: v } })} />
+              <TextField label="YouTube Unlisted URL" value={String(data.hero.showreelYoutubeUrl ?? "")} placeholder="https://youtu.be/..." onChange={(v) => setData({ ...data, hero: { ...data.hero, showreelYoutubeUrl: v } })} />
+              <TextField label="Duration (blank to hide)" value={String(data.hero.showreelDuration ?? "")} placeholder="01:15" onChange={(v) => setData({ ...data, hero: { ...data.hero, showreelDuration: v } })} />
+              <ToggleField label="Show showreel frame" checked={Boolean(data.hero.showreelVisible)} onChange={(v) => setData({ ...data, hero: { ...data.hero, showreelVisible: v } })} />
+              <div className="border-t border-border pt-3 space-y-2">
+                <TextField label="Avatar image URL" value={String(data.hero.avatarUrl ?? "")} onChange={(v) => setData({ ...data, hero: { ...data.hero, avatarUrl: v } })} />
+                <UploadButton folder="creative-portfolio/images" label="Upload avatar" onUploaded={(url) => setData((p) => ({ ...p, hero: { ...p.hero, avatarUrl: url, avatarVisible: true } }))} />
+                <ToggleField label="Show avatar" checked={Boolean(data.hero.avatarVisible)} onChange={(v) => setData({ ...data, hero: { ...data.hero, avatarVisible: v } })} />
+              </div>
+            </>
+          ) : null}
+          <button type="button" onClick={() => void saveHero()} disabled={saving} className="bento-btn-primary h-9 w-full text-xs cursor-pointer">
+            Save hero
+          </button>
+        </div>
+      );
+    }
+
+    if (k === "service") {
+      const idx = data.services.findIndex((r) => r.id === selected.id);
+      const row = data.services[idx];
+      if (!row) return null;
+      return (
+        <div className="space-y-4">
+          <p className="font-mono text-xs text-accent">Service Inspector</p>
+          <TextField label="Title" value={String(row.title ?? "")} onChange={(v) => updateLocalRow("services", row.id, { title: v })} />
+          <TextField label="Slug" value={String(row.slug ?? "")} onChange={(v) => updateLocalRow("services", row.id, { slug: v })} />
+          <TextField label="Short description" multiline value={String(row.shortDescription ?? "")} onChange={(v) => updateLocalRow("services", row.id, { shortDescription: v })} />
+          <ToggleField label="Lead discipline (wide card)" checked={Boolean(row.isLead)} onChange={(v) => updateLocalRow("services", row.id, { isLead: v })} />
+          <ToggleField label="Visible on site" checked={Boolean(row.isVisible)} onChange={(v) => updateLocalRow("services", row.id, { isVisible: v })} />
+          <div className="flex gap-2">
+            <button type="button" onClick={() => void moveRow("services", data.services, idx, -1)} className="bento-btn-secondary flex h-8 flex-1 items-center justify-center gap-1 text-xs cursor-pointer"><ArrowUp className="h-3.5 w-3.5" strokeWidth={1.5} /> Up</button>
+            <button type="button" onClick={() => void moveRow("services", data.services, idx, 1)} className="bento-btn-secondary flex h-8 flex-1 items-center justify-center gap-1 text-xs cursor-pointer"><ArrowDown className="h-3.5 w-3.5" strokeWidth={1.5} /> Down</button>
+          </div>
+          <button type="button" onClick={() => void saveRow("services", row)} className="bento-btn-primary h-9 w-full text-xs cursor-pointer">Save service</button>
+          <button type="button" onClick={() => void deleteRow("services", row.id, String(row.title))} className="inline-flex h-8 w-full items-center justify-center gap-1 rounded-lg border border-negative/40 text-xs text-negative cursor-pointer"><Trash2 className="h-3.5 w-3.5" strokeWidth={1.5} /> Delete</button>
+        </div>
+      );
+    }
+
+    if (k === "project") {
+      const idx = data.projects.findIndex((r) => r.id === selected.id);
+      const row = data.projects[idx];
+      if (!row) return null;
+      return (
+        <div className="space-y-4">
+          <p className="font-mono text-xs text-accent">Project Inspector</p>
+          <TextField label="Title" value={String(row.title ?? "")} onChange={(v) => updateLocalRow("projects", row.id, { title: v })} />
+          <TextField label="Slug" value={String(row.slug ?? "")} onChange={(v) => updateLocalRow("projects", row.id, { slug: v })} />
+          <div className="space-y-1.5">
+            <label className="block text-xs text-muted">Category</label>
+            <select
+              value={String(row.categoryId ?? "")}
+              onChange={(e) => updateLocalRow("projects", row.id, { categoryId: Number(e.target.value) })}
+              className="h-9 w-full rounded-lg border border-border bg-bg px-3 text-sm text-fg"
+            >
+              {data.categories.map((c) => (
+                <option key={c.id} value={c.id}>{String(c.name)}</option>
+              ))}
+            </select>
+          </div>
+          <div className="grid grid-cols-2 gap-2">
+            <div className="space-y-1.5">
+              <label className="block text-xs text-muted">Status</label>
+              <select
+                value={String(row.status ?? "draft")}
+                onChange={(e) => updateLocalRow("projects", row.id, { status: e.target.value })}
+                className="h-9 w-full rounded-lg border border-border bg-bg px-2 text-xs text-fg"
+              >
+                <option value="draft">Draft</option>
+                <option value="published">Published</option>
+              </select>
+            </div>
+            <div className="space-y-1.5">
+              <label className="block text-xs text-muted">Format</label>
+              <select
+                value={String(row.format ?? "16:9")}
+                onChange={(e) => updateLocalRow("projects", row.id, { format: e.target.value })}
+                className="h-9 w-full rounded-lg border border-border bg-bg px-2 text-xs text-fg"
+              >
+                <option value="16:9">16:9 Video</option>
+                <option value="9:16">9:16 Vertical</option>
+                <option value="gallery">Gallery</option>
+                <option value="campaign">Meta Campaign</option>
+              </select>
+            </div>
+          </div>
+          <TextField label="Summary" multiline value={String(row.summary ?? "")} onChange={(v) => updateLocalRow("projects", row.id, { summary: v })} />
+          <TextField label="Tools used" value={String(row.toolsUsed ?? "")} onChange={(v) => updateLocalRow("projects", row.id, { toolsUsed: v })} />
+          <TextField label="Duration (blank to hide)" value={String(row.duration ?? "")} placeholder="00:48" onChange={(v) => updateLocalRow("projects", row.id, { duration: v })} />
+          <TextField label="YouTube Unlisted URL" value={String(row.youtubeUrl ?? "")} onChange={(v) => updateLocalRow("projects", row.id, { youtubeUrl: v })} />
+          <div className="space-y-2">
+            <TextField label="Cover image URL" value={String(row.coverUrl ?? "")} onChange={(v) => updateLocalRow("projects", row.id, { coverUrl: v })} />
+            <UploadButton folder="creative-portfolio/images" label="Upload cover" onUploaded={(url) => updateLocalRow("projects", row.id, { coverUrl: url })} />
+          </div>
+          <TextField label="Problem" multiline value={String(row.problem ?? "")} onChange={(v) => updateLocalRow("projects", row.id, { problem: v })} />
+          <TextField label="Solution" multiline value={String(row.solution ?? "")} onChange={(v) => updateLocalRow("projects", row.id, { solution: v })} />
+          <TextField label="Result" multiline value={String(row.result ?? "")} onChange={(v) => updateLocalRow("projects", row.id, { result: v })} />
+          <ToggleField label="Visible on site" checked={Boolean(row.isVisible)} onChange={(v) => updateLocalRow("projects", row.id, { isVisible: v })} />
+          <ToggleField label="Mark as Practice / Concept" checked={Boolean(row.isPractice)} onChange={(v) => updateLocalRow("projects", row.id, { isPractice: v })} />
+          <div className="flex gap-2">
+            <button type="button" onClick={() => void moveRow("projects", data.projects, idx, -1)} className="bento-btn-secondary flex h-8 flex-1 items-center justify-center gap-1 text-xs cursor-pointer"><ArrowUp className="h-3.5 w-3.5" strokeWidth={1.5} /> Earlier</button>
+            <button type="button" onClick={() => void moveRow("projects", data.projects, idx, 1)} className="bento-btn-secondary flex h-8 flex-1 items-center justify-center gap-1 text-xs cursor-pointer"><ArrowDown className="h-3.5 w-3.5" strokeWidth={1.5} /> Later</button>
+          </div>
+          <button type="button" onClick={() => void saveRow("projects", row)} className="bento-btn-primary h-9 w-full text-xs cursor-pointer">Save project</button>
+          <button type="button" onClick={() => void deleteRow("projects", row.id, String(row.title))} className="inline-flex h-8 w-full items-center justify-center gap-1 rounded-lg border border-negative/40 text-xs text-negative cursor-pointer"><Trash2 className="h-3.5 w-3.5" strokeWidth={1.5} /> Delete</button>
+        </div>
+      );
+    }
+
+    if (k === "process") {
+      const idx = data.processSteps.findIndex((r) => r.id === selected.id);
+      const row = data.processSteps[idx];
+      if (!row) return null;
+      return (
+        <div className="space-y-4">
+          <p className="font-mono text-xs text-accent">Process Step</p>
+          <TextField label="Step #" value={String(row.stepNumber ?? "")} onChange={(v) => updateLocalRow("processSteps", row.id, { stepNumber: v })} />
+          <TextField label="Title" value={String(row.title ?? "")} onChange={(v) => updateLocalRow("processSteps", row.id, { title: v })} />
+          <TextField label="Description" multiline value={String(row.description ?? "")} onChange={(v) => updateLocalRow("processSteps", row.id, { description: v })} />
+          <div className="flex gap-2">
+            <button type="button" onClick={() => void moveRow("process-steps", data.processSteps, idx, -1)} className="bento-btn-secondary flex h-8 flex-1 items-center justify-center gap-1 text-xs cursor-pointer"><ArrowUp className="h-3.5 w-3.5" strokeWidth={1.5} /> Up</button>
+            <button type="button" onClick={() => void moveRow("process-steps", data.processSteps, idx, 1)} className="bento-btn-secondary flex h-8 flex-1 items-center justify-center gap-1 text-xs cursor-pointer"><ArrowDown className="h-3.5 w-3.5" strokeWidth={1.5} /> Down</button>
+          </div>
+          <button type="button" onClick={() => void saveRow("process-steps", row)} className="bento-btn-primary h-9 w-full text-xs cursor-pointer">Save step</button>
+          <button type="button" onClick={() => void deleteRow("process-steps", row.id, String(row.title))} className="inline-flex h-8 w-full items-center justify-center gap-1 rounded-lg border border-negative/40 text-xs text-negative cursor-pointer"><Trash2 className="h-3.5 w-3.5" strokeWidth={1.5} /> Delete</button>
+        </div>
+      );
+    }
+
+    if (k === "about-bio") {
+      return (
+        <div className="space-y-4">
+          <p className="font-mono text-xs text-accent">Background / Bio</p>
+          <TextField label="Bio" multiline value={String(data.settings.bio ?? "")} onChange={(v) => setData({ ...data, settings: { ...data.settings, bio: v } })} />
+          <TextField label="Location" value={String(data.settings.location ?? "")} onChange={(v) => setData({ ...data, settings: { ...data.settings, location: v } })} />
+          <button type="button" onClick={() => void saveSettings()} className="bento-btn-primary h-9 w-full text-xs cursor-pointer">Save bio</button>
+        </div>
+      );
+    }
+
+    if (k === "skill" || k === "education" || k === "certification" || k === "faq" || k === "social") {
+      const cfgMap = {
+        skill: { stateKey: "skills" as const, resource: "skills", title: "Tool / Skill", labelField: "name" },
+        education: { stateKey: "education" as const, resource: "education", title: "Education", labelField: "degree" },
+        certification: { stateKey: "certifications" as const, resource: "certifications", title: "Certification", labelField: "title" },
+        faq: { stateKey: "faqs" as const, resource: "faqs", title: "FAQ Item", labelField: "question" },
+        social: { stateKey: "socialLinks" as const, resource: "social-links", title: "Social Link", labelField: "label" },
+      };
+      const cfg = cfgMap[k];
+      const row = (data[cfg.stateKey] as AnyRow[]).find((r) => r.id === selected.id);
+      if (!row) return null;
+
+      return (
+        <div className="space-y-4">
+          <p className="font-mono text-xs text-accent">{cfg.title}</p>
+          {k === "skill" ? (
+            <>
+              <TextField label="Name" value={String(row.name ?? "")} onChange={(v) => updateLocalRow(cfg.stateKey, row.id, { name: v })} />
+              <TextField label="Group" value={String(row.groupLabel ?? "")} onChange={(v) => updateLocalRow(cfg.stateKey, row.id, { groupLabel: v })} />
+            </>
+          ) : null}
+          {k === "education" ? (
+            <>
+              <TextField label="Degree" value={String(row.degree ?? "")} onChange={(v) => updateLocalRow(cfg.stateKey, row.id, { degree: v })} />
+              <TextField label="Institution" value={String(row.institution ?? "")} onChange={(v) => updateLocalRow(cfg.stateKey, row.id, { institution: v })} />
+              <TextField label="Period" value={String(row.period ?? "")} onChange={(v) => updateLocalRow(cfg.stateKey, row.id, { period: v })} />
+            </>
+          ) : null}
+          {k === "certification" ? (
+            <>
+              <TextField label="Title" value={String(row.title ?? "")} onChange={(v) => updateLocalRow(cfg.stateKey, row.id, { title: v })} />
+              <TextField label="Issuer" value={String(row.issuer ?? "")} onChange={(v) => updateLocalRow(cfg.stateKey, row.id, { issuer: v })} />
+              <TextField label="Year" value={String(row.issueYear ?? "")} onChange={(v) => updateLocalRow(cfg.stateKey, row.id, { issueYear: v })} />
+              <TextField label="Credential URL" value={String(row.credentialUrl ?? "")} onChange={(v) => updateLocalRow(cfg.stateKey, row.id, { credentialUrl: v })} />
+            </>
+          ) : null}
+          {k === "faq" ? (
+            <>
+              <TextField label="Question" value={String(row.question ?? "")} onChange={(v) => updateLocalRow(cfg.stateKey, row.id, { question: v })} />
+              <TextField label="Answer" multiline value={String(row.answer ?? "")} onChange={(v) => updateLocalRow(cfg.stateKey, row.id, { answer: v })} />
+            </>
+          ) : null}
+          {k === "social" ? (
+            <>
+              <TextField label="Platform" value={String(row.platform ?? "")} onChange={(v) => updateLocalRow(cfg.stateKey, row.id, { platform: v })} />
+              <TextField label="Label" value={String(row.label ?? "")} onChange={(v) => updateLocalRow(cfg.stateKey, row.id, { label: v })} />
+              <TextField label="URL" value={String(row.url ?? "")} onChange={(v) => updateLocalRow(cfg.stateKey, row.id, { url: v })} />
+            </>
+          ) : null}
+          <ToggleField label="Visible" checked={Boolean(row.isVisible)} onChange={(v) => updateLocalRow(cfg.stateKey, row.id, { isVisible: v })} />
+          <button type="button" onClick={() => void saveRow(cfg.resource, row)} className="bento-btn-primary h-9 w-full text-xs cursor-pointer">Save</button>
+          <button type="button" onClick={() => void deleteRow(cfg.resource, row.id, String(row[cfg.labelField]))} className="inline-flex h-8 w-full items-center justify-center gap-1 rounded-lg border border-negative/40 text-xs text-negative cursor-pointer"><Trash2 className="h-3.5 w-3.5" strokeWidth={1.5} /> Delete</button>
+        </div>
+      );
+    }
+
+    return (
+      <p className="text-xs text-muted">
+        Click any element on the canvas to edit its text, link, media, or visibility.
+      </p>
+    );
+  }
+
+  return (
+    <div className="flex min-h-screen flex-col bg-bg text-fg">
+      {/* Top Studio Bar */}
+      <header className="sticky top-0 z-40 flex h-14 items-center justify-between gap-4 border-b border-border bg-surface px-4">
+        <div className="flex items-center gap-3">
+          <span className="rounded-md bg-accent-soft px-2 py-0.5 font-mono text-[11px] text-accent">
+            Studio
+          </span>
+          <span className="font-display text-sm text-fg">Visual Portfolio Editor</span>
+          {toast ? (
+            <span
+              role="status"
+              className={`rounded-md px-2.5 py-1 text-xs ${
+                toast.kind === "ok"
+                  ? "bg-accent-soft text-accent"
+                  : "bg-negative/15 text-negative"
+              }`}
+            >
+              {toast.text}
+            </span>
+          ) : null}
+        </div>
+        <div className="flex items-center gap-2">
+          <Link
+            href="/"
+            target="_blank"
+            className="bento-btn-secondary inline-flex h-8 items-center gap-1.5 px-3 text-xs"
+          >
+            Live Site <ExternalLink className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden="true" />
+          </Link>
+          <button
+            type="button"
+            onClick={() => void handleLogout()}
+            className="bento-btn-secondary inline-flex h-8 items-center gap-1.5 px-3 text-xs cursor-pointer"
+          >
+            <LogOut className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden="true" />
+            <span className="hidden sm:inline">Logout</span>
+          </button>
+        </div>
+      </header>
+
+      {/* 3-Panel Studio Workspace */}
+      <div className="grid flex-1 grid-cols-1 lg:grid-cols-[224px_1fr_320px]">
+        {/* Left: Section Navigator */}
+        <aside className="border-b border-border bg-surface p-3 lg:border-b-0 lg:border-r">
+          <p className="mb-2 px-2 text-xs text-muted">Sections</p>
+          <nav aria-label="Editor sections" className="flex flex-wrap gap-1 lg:flex-col">
+            {LEFT_SECTIONS.filter((s) => s.group === "canvas").map((item) => {
+              const Icon = item.icon;
+              const sec = sectionOf(item.key);
+              const active = activeTab === item.key;
+              return (
+                <button
+                  key={item.key}
+                  type="button"
+                  onClick={() => switchTab(item.key)}
+                  className={`flex h-9 items-center justify-between gap-2 rounded-lg px-2.5 text-xs transition-colors duration-150 cursor-pointer ${
+                    active ? "bg-surface-2 text-fg" : "text-muted hover:bg-bg/60 hover:text-fg"
+                  }`}
+                >
+                  <span className="flex items-center gap-2">
+                    <Icon className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden="true" />
+                    <span>{item.label}</span>
+                  </span>
+                  {sec ? (
+                    sec.isVisible ? (
+                      <Eye className="h-3 w-3 text-accent/80" strokeWidth={1.5} aria-hidden="true" />
+                    ) : (
+                      <EyeOff className="h-3 w-3 text-muted/60" strokeWidth={1.5} aria-hidden="true" />
+                    )
+                  ) : null}
+                </button>
+              );
+            })}
+          </nav>
+
+          <p className="mb-2 mt-5 px-2 text-xs text-muted">System</p>
+          <nav aria-label="System sections" className="flex flex-wrap gap-1 lg:flex-col">
+            {LEFT_SECTIONS.filter((s) => s.group === "system").map((item) => {
+              const Icon = item.icon;
+              const active = activeTab === item.key;
+              return (
+                <button
+                  key={item.key}
+                  type="button"
+                  onClick={() => switchTab(item.key)}
+                  className={`flex h-9 items-center gap-2 rounded-lg px-2.5 text-xs transition-colors duration-150 cursor-pointer ${
+                    active ? "bg-surface-2 text-fg" : "text-muted hover:bg-bg/60 hover:text-fg"
+                  }`}
+                >
+                  <Icon className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden="true" />
+                  <span>{item.label}</span>
+                </button>
+              );
+            })}
+          </nav>
+
+          <div className="mt-6 hidden items-center gap-2 border-t border-border px-2 pt-3 text-xs text-muted lg:flex">
+            <User className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden="true" />
+            <span className="truncate">{username}</span>
+          </div>
+        </aside>
+
+        {/* Center: Live Visual Preview Canvas */}
+        <main className="min-w-0 overflow-y-auto bg-bg">{renderCanvas()}</main>
+
+        {/* Right: Properties Inspector */}
+        {showInspector ? (
+          <aside className="border-t border-border bg-surface p-4 lg:border-t-0 lg:border-l">
+            {renderInspector()}
+          </aside>
+        ) : null}
+      </div>
+    </div>
+  );
+}
