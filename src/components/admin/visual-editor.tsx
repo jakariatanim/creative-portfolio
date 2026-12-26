@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { parseHeroFrame, serializeHeroFrame, type HeroImageFrame } from "@/lib/hero-frame";
+import { parseContactConfig, serializeContactConfig, type ContactSendMode } from "@/lib/contact-config";
 import {
   ArrowDown,
   ArrowUp,
@@ -694,54 +695,50 @@ export function VisualEditor({ username }: { username: string }) {
               value={String(data.settings.siteName ?? "")}
               onChange={(v) => setData({ ...data, settings: { ...data.settings, siteName: v } })}
             />
-            <TextField
-              label="Public email"
-              value={String(data.settings.publicEmail ?? "")}
-              onChange={(v) => setData({ ...data, settings: { ...data.settings, publicEmail: v } })}
-            />
-            <TextField
-              label="Location"
-              value={String(data.settings.location ?? "")}
-              onChange={(v) => setData({ ...data, settings: { ...data.settings, location: v } })}
-            />
-            <TextField
-              label="WhatsApp number"
-              value={String(data.settings.whatsappNumber ?? "")}
-              onChange={(v) => setData({ ...data, settings: { ...data.settings, whatsappNumber: v } })}
-            />
+            <label className="block space-y-1.5">
+              <span className="text-xs text-muted">Default theme</span>
+              <select
+                value={String(data.settings.defaultTheme ?? "dark")}
+                onChange={(e) => setData({ ...data, settings: { ...data.settings, defaultTheme: e.target.value } })}
+                className="h-9 w-full rounded-lg border border-border bg-bg px-3 text-sm text-fg focus:border-accent focus:outline-none"
+              >
+                <option value="dark">Dark (Deep Slate)</option>
+                <option value="light">Light (Warm Paper)</option>
+              </select>
+            </label>
             <div className="sm:col-span-2">
               <TextField
-                label="Headline"
-                value={String(data.settings.headline ?? "")}
-                onChange={(v) => setData({ ...data, settings: { ...data.settings, headline: v } })}
+                label="SEO title"
+                value={String(data.settings.seoTitle ?? "")}
+                onChange={(v) => setData({ ...data, settings: { ...data.settings, seoTitle: v } })}
+              />
+            </div>
+            <div className="sm:col-span-2">
+              <TextField
+                label="SEO description"
+                multiline
+                value={String(data.settings.seoDescription ?? "")}
+                onChange={(v) => setData({ ...data, settings: { ...data.settings, seoDescription: v } })}
               />
             </div>
             <div className="sm:col-span-2 space-y-2">
               <TextField
-                label="CV PDF URL"
-                value={String(data.settings.cvUrl ?? "")}
-                onChange={(v) => setData({ ...data, settings: { ...data.settings, cvUrl: v } })}
+                label="OG share image URL"
+                value={String(data.settings.ogImageUrl ?? "")}
+                onChange={(v) => setData({ ...data, settings: { ...data.settings, ogImageUrl: v } })}
               />
               <UploadButton
-                folder="creative-portfolio/cv"
-                accept="application/pdf"
-                label="Upload CV PDF"
+                folder="creative-portfolio/images"
+                label="Upload OG image"
                 onUploaded={(url) =>
-                  setData((prev) => ({ ...prev, settings: { ...prev.settings, cvUrl: url } }))
+                  setData((prev) => ({ ...prev, settings: { ...prev.settings, ogImageUrl: url } }))
                 }
               />
             </div>
-            <TextField
-              label="Footer text"
-              value={String(data.settings.footerText ?? "")}
-              onChange={(v) => setData({ ...data, settings: { ...data.settings, footerText: v } })}
-            />
-            <ToggleField
-              label="Show floating WhatsApp"
-              checked={Boolean(data.settings.whatsappEnabled)}
-              onChange={(v) => setData({ ...data, settings: { ...data.settings, whatsappEnabled: v } })}
-            />
           </div>
+          <p className="text-xs text-muted">
+            Logo, Bio, CV, Email, WhatsApp, Social links, and Footer text live inside their own dedicated sections on the left.
+          </p>
           <div className="flex justify-end gap-2">
             <button
               type="button"
@@ -1400,6 +1397,26 @@ export function VisualEditor({ username }: { username: string }) {
               </div>
             </div>
           </div>
+
+          <button
+            type="button"
+            onClick={() => setSelected({ kind: "about-cv" })}
+            className={`bento-card flex w-full flex-wrap items-center justify-between gap-3 p-5 text-left cursor-pointer ${selectRing(selected.kind === "about-cv")}`}
+          >
+            <div className="space-y-1">
+              <p className="font-mono text-xs text-accent">Download CV button</p>
+              <p className="text-sm text-fg">
+                {String(data.hero.cvButtonLabel || "Download CV")}
+                {data.hero.cvButtonVisible === false ? " · Hidden" : " · Visible"}
+              </p>
+              <p className="text-xs text-muted">
+                {data.settings.cvUrl ? "PDF linked" : "No CV PDF uploaded yet"}
+              </p>
+            </div>
+            <span className="bento-btn-secondary inline-flex h-8 items-center px-3 text-xs">
+              Edit CV
+            </span>
+          </button>
         </div>
       );
     }
@@ -1543,6 +1560,11 @@ export function VisualEditor({ username }: { username: string }) {
 
     // contact
     const meta = sectionOf("contact");
+    const contactCfg = parseContactConfig(meta?.subheading);
+    const displaySubheading =
+      typeof meta?.subheading === "string" && meta.subheading.trim().startsWith("{")
+        ? ""
+        : meta?.subheading || "";
     return (
       <div className="mx-auto max-w-4xl space-y-6 p-6">
         <button
@@ -1551,7 +1573,11 @@ export function VisualEditor({ username }: { username: string }) {
           className={`bento-card block w-full p-6 text-left cursor-pointer ${selectRing(selected.kind === "section-meta")}`}
         >
           <h2 className="font-display text-2xl text-fg">{meta?.heading || "Start a project"}</h2>
-          <p className="mt-1 text-sm text-fg-secondary">{meta?.subheading || ""}</p>
+          {displaySubheading ? (
+            <p className="mt-1 text-sm text-fg-secondary">{displaySubheading}</p>
+          ) : (
+            <p className="mt-1 text-xs text-muted">Click to edit section heading</p>
+          )}
         </button>
 
         <button
@@ -1564,6 +1590,31 @@ export function VisualEditor({ username }: { username: string }) {
           <p className="text-xs text-muted">
             WhatsApp button: {data.settings.whatsappNumber ? `wa.me/${String(data.settings.whatsappNumber).replace(/[^\d]/g, "")}` : "Not set"}
           </p>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setSelected({ kind: "contact-form" })}
+          className={`bento-card flex w-full flex-wrap items-center justify-between gap-3 p-6 text-left cursor-pointer ${selectRing(selected.kind === "contact-form")}`}
+        >
+          <div className="space-y-1">
+            <p className="font-mono text-xs text-accent">Contact form</p>
+            <p className="text-sm text-fg">
+              Button: &ldquo;{contactCfg.buttonText}&rdquo; · Send via:{" "}
+              {contactCfg.sendMode === "both"
+                ? "Email + WhatsApp"
+                : contactCfg.sendMode === "whatsapp"
+                  ? "WhatsApp"
+                  : "Email"}
+            </p>
+            <p className="text-xs text-muted">
+              Service field: {contactCfg.showService ? "Shown" : "Hidden"} · Budget field:{" "}
+              {contactCfg.showBudget ? "Shown" : "Hidden"}
+            </p>
+          </div>
+          <span className="bento-btn-secondary inline-flex h-8 items-center px-3 text-xs">
+            Edit form
+          </span>
         </button>
 
         <div className="bento-card space-y-4 p-6">
@@ -1608,6 +1659,119 @@ export function VisualEditor({ username }: { username: string }) {
 
   function renderInspector(): ReactNode {
     const k = selected.kind;
+
+    if (k === "about-cv") {
+      return (
+        <div className="space-y-4">
+          <p className="font-mono text-xs text-accent">Download CV Inspector</p>
+          <TextField
+            label="Button label"
+            value={String(data.hero.cvButtonLabel ?? "Download CV")}
+            onChange={(v) => setData({ ...data, hero: { ...data.hero, cvButtonLabel: v } })}
+          />
+          <ToggleField
+            label="Show Download CV button"
+            checked={data.hero.cvButtonVisible !== false}
+            onChange={(v) => setData({ ...data, hero: { ...data.hero, cvButtonVisible: v } })}
+          />
+          <div className="space-y-2">
+            <TextField
+              label="CV PDF URL"
+              value={String(data.settings.cvUrl ?? "")}
+              onChange={(v) => setData({ ...data, settings: { ...data.settings, cvUrl: v } })}
+            />
+            <UploadButton
+              folder="creative-portfolio/cv"
+              accept="application/pdf"
+              label="Upload CV PDF"
+              onUploaded={(url) =>
+                setData((prev) => ({ ...prev, settings: { ...prev.settings, cvUrl: url } }))
+              }
+            />
+          </div>
+          <div className="flex gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                resetHero();
+                resetSettings();
+              }}
+              className="bento-btn-secondary inline-flex h-9 items-center justify-center gap-1.5 px-3 text-xs cursor-pointer"
+            >
+              <RotateCcw className="h-3.5 w-3.5" strokeWidth={1.5} /> Reset
+            </button>
+            <SaveButton
+              label="Save CV"
+              saving={saving}
+              saved={justSaved}
+              onClick={async () => {
+                await saveHero();
+                await saveSettings();
+              }}
+            />
+          </div>
+        </div>
+      );
+    }
+
+    if (k === "contact-form") {
+      const s = sectionOf("contact");
+      const cfg = parseContactConfig(s?.subheading);
+      const setCfg = (patch: Partial<typeof cfg>) => {
+        const next = { ...cfg, ...patch };
+        updateLocalSection("contact", { subheading: serializeContactConfig(next) });
+      };
+      return (
+        <div className="space-y-4">
+          <p className="font-mono text-xs text-accent">Contact Form Inspector</p>
+          <ToggleField
+            label="Show Service field"
+            checked={cfg.showService}
+            onChange={(v) => setCfg({ showService: v })}
+          />
+          <ToggleField
+            label="Show Budget field"
+            checked={cfg.showBudget}
+            onChange={(v) => setCfg({ showBudget: v })}
+          />
+          <label className="block space-y-1.5">
+            <span className="text-xs text-muted">Send mode</span>
+            <select
+              value={cfg.sendMode}
+              onChange={(e) => setCfg({ sendMode: e.target.value as ContactSendMode })}
+              className="h-9 w-full rounded-lg border border-border bg-bg px-3 text-sm text-fg focus:border-accent focus:outline-none"
+            >
+              <option value="email">Email (Auto via Resend)</option>
+              <option value="whatsapp">WhatsApp (Open pre-filled chat)</option>
+              <option value="both">Both (Email + WhatsApp)</option>
+            </select>
+          </label>
+          <TextField
+            label="Submit button text"
+            value={cfg.buttonText}
+            onChange={(v) => setCfg({ buttonText: v })}
+          />
+          <p className="text-xs leading-relaxed text-muted">
+            Email mode saves every message to Inbox and sends automatically when Resend is configured. WhatsApp mode saves to Inbox and opens a pre-filled chat to your WhatsApp number.
+          </p>
+          <div className="flex gap-2">
+            <button
+              type="button"
+              onClick={() => resetSection("contact")}
+              className="bento-btn-secondary inline-flex h-9 items-center justify-center gap-1.5 px-3 text-xs cursor-pointer"
+            >
+              <RotateCcw className="h-3.5 w-3.5" strokeWidth={1.5} /> Reset
+            </button>
+            <SaveButton
+              label="Save form"
+              saving={saving}
+              saved={justSaved}
+              onClick={() => void saveSectionMeta("contact")}
+            />
+          </div>
+        </div>
+      );
+    }
 
     if (k === "footer-info") {
       return (
@@ -1696,12 +1860,18 @@ export function VisualEditor({ username }: { username: string }) {
             value={s.heading}
             onChange={(v) => updateLocalSection(s.key, { heading: v })}
           />
-          <TextField
-            label="Subheading"
-            multiline
-            value={s.subheading}
-            onChange={(v) => updateLocalSection(s.key, { subheading: v })}
-          />
+          {s.key === "contact" ? (
+            <p className="text-xs text-muted">
+              Form fields, send mode, and button text are edited inside the Contact form card on the canvas.
+            </p>
+          ) : (
+            <TextField
+              label="Subheading"
+              multiline
+              value={s.subheading}
+              onChange={(v) => updateLocalSection(s.key, { subheading: v })}
+            />
+          )}
           <ToggleField
             label="Visible on site"
             checked={Boolean(s.isVisible)}

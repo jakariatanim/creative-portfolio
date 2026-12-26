@@ -9,6 +9,7 @@ import { PortfolioSection } from "@/components/portfolio-section";
 import { FaqAccordion } from "@/components/faq-accordion";
 import { ContactForm } from "@/components/contact-form";
 import { parseHeroFrame } from "@/lib/hero-frame";
+import { parseContactConfig } from "@/lib/contact-config";
 
 function stripTrailingPeriod(text: string): string {
   return text.trim().replace(/\.$/, "");
@@ -367,6 +368,7 @@ async function HomeContent() {
     },
 
     contact: ({ heading, subheading }) => {
+      const displaySub = subheading.trim().startsWith("{") ? "" : subheading;
       return (
         <section id="contact" className="studio-section scroll-mt-20 border-t border-border">
           <div className="grid gap-8 lg:grid-cols-12">
@@ -375,9 +377,9 @@ async function HomeContent() {
                 <h2 className="font-display text-3xl text-fg sm:text-4xl">
                   {stripTrailingPeriod(heading)}
                 </h2>
-                {subheading ? (
+                {displaySub ? (
                   <p className="mt-3 max-w-[44ch] text-sm leading-relaxed text-fg-secondary">
-                    {subheading}
+                    {displaySub}
                   </p>
                 ) : null}
               </div>
@@ -427,7 +429,20 @@ async function HomeContent() {
             </div>
 
             <div className="bento-card p-6 sm:p-8 lg:col-span-7">
-              <ContactForm services={data.services.map((s) => s.title)} />
+              {(() => {
+                const contactSection = sections.find((s) => s.key === "contact");
+                const cfg = parseContactConfig(contactSection?.subheading);
+                return (
+                  <ContactForm
+                    services={data.services.map((s) => s.title)}
+                    showService={cfg.showService}
+                    showBudget={cfg.showBudget}
+                    sendMode={cfg.sendMode}
+                    buttonText={cfg.buttonText}
+                    whatsappNumber={settings?.whatsappNumber ?? ""}
+                  />
+                );
+              })()}
             </div>
           </div>
         </section>
