@@ -1,8 +1,10 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { ArrowUpRight, LayoutGrid, List, Search } from "lucide-react";
+import { ArrowUpRight, LayoutGrid, List, Play, Search, X } from "lucide-react";
+import { extractYouTubeId, getYouTubeThumbnailUrl } from "@/lib/youtube";
+import { YouTubeFacade } from "./youtube-facade";
 
 export interface PortfolioCategory {
   id: number;
@@ -20,7 +22,17 @@ export interface PortfolioProject {
   serviceTitle: string;
   format: string;
   duration: string;
+  campaignDuration?: string;
+  clientName?: string;
+  role?: string;
   toolsUsed: string;
+  problem?: string;
+  solution?: string;
+  result?: string;
+  youtubeUrl?: string;
+  beforeImageUrl?: string;
+  afterImageUrl?: string;
+  externalUrl?: string;
   isPractice: boolean;
   practiceLabel: string;
   isFeatured: boolean;
@@ -36,15 +48,41 @@ interface PortfolioSectionProps {
 }
 
 function DisciplinePreview({ project }: { project: PortfolioProject }) {
+  const ytId = project.youtubeUrl ? extractYouTubeId(project.youtubeUrl) : null;
+
   if (project.coverUrl) {
     return (
       /* eslint-disable-next-line @next/next/no-img-element */
       <img
         src={project.coverUrl}
         alt={project.coverAlt || project.title}
-        className="h-full w-full object-cover transition-opacity duration-200 group-hover:opacity-90"
+        className="h-full w-full object-cover transition-transform duration-200 group-hover:scale-[1.02]"
         loading="lazy"
       />
+    );
+  }
+
+  if (ytId) {
+    return (
+      <div className="relative h-full w-full bg-bg">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src={getYouTubeThumbnailUrl(ytId)}
+          alt={project.coverAlt || project.title}
+          className="h-full w-full object-cover transition-transform duration-200 group-hover:scale-[1.02]"
+          loading="lazy"
+        />
+        <div className="absolute inset-0 flex items-center justify-center bg-black/25 transition-colors duration-150 group-hover:bg-black/40">
+          <span className="flex h-10 w-10 items-center justify-center rounded-full bg-fg/95 text-bg shadow-sm">
+            <Play className="h-4 w-4 fill-current ml-0.5" aria-hidden="true" />
+          </span>
+        </div>
+        {project.duration ? (
+          <span className="absolute right-2.5 bottom-2.5 rounded bg-black/75 px-2 py-0.5 font-mono text-[11px] text-white tabular-nums">
+            {project.duration}
+          </span>
+        ) : null}
+      </div>
     );
   }
 
@@ -95,7 +133,6 @@ function DisciplinePreview({ project }: { project: PortfolioProject }) {
     );
   }
 
-  // Graphic Design — clean Swiss layout grid
   return (
     <div className="flex h-full w-full flex-col justify-between bg-bg p-4" aria-hidden="true">
       <div className="flex items-center justify-between font-mono text-[11px] text-muted tabular-nums">
@@ -121,6 +158,16 @@ export function PortfolioSection({
   const [activeCategory, setActiveCategory] = useState("all");
   const [query, setQuery] = useState("");
   const [viewMode, setViewMode] = useState<"grid" | "index">("grid");
+  const [activeProject, setActiveProject] = useState<PortfolioProject | null>(null);
+
+  useEffect(() => {
+    if (!activeProject) return;
+    function onKeyDown(e: KeyboardEvent) {
+      if (e.key === "Escape") setActiveProject(null);
+    }
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [activeProject]);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -261,10 +308,11 @@ export function PortfolioSection({
       ) : viewMode === "index" ? (
         <div className="divide-y divide-border border-y border-border">
           {filtered.map((project, idx) => (
-            <Link
+            <button
               key={project.id}
-              href={`/work/${project.slug}`}
-              className="group flex flex-col gap-2 py-5 transition-colors duration-150 hover:bg-surface/60 sm:flex-row sm:items-center sm:justify-between sm:px-3"
+              type="button"
+              onClick={() => setActiveProject(project)}
+              className="group flex w-full flex-col gap-2 py-5 text-left transition-colors duration-150 hover:bg-surface/60 sm:flex-row sm:items-center sm:justify-between sm:px-3 cursor-pointer"
             >
               <div className="flex min-w-0 items-baseline gap-4">
                 <span className="w-6 shrink-0 font-mono text-xs text-muted tabular-nums">
@@ -282,16 +330,17 @@ export function PortfolioSection({
                 {project.isPractice ? <span>Concept</span> : null}
                 <ArrowUpRight className="h-4 w-4 text-muted transition-colors duration-150 group-hover:text-accent" strokeWidth={1.5} aria-hidden="true" />
               </div>
-            </Link>
+            </button>
           ))}
         </div>
       ) : (
         <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
           {filtered.map((project) => (
-            <Link
+            <button
               key={project.id}
-              href={`/work/${project.slug}`}
-              className="bento-card group flex flex-col overflow-hidden transition-colors duration-150 hover:border-border-strong"
+              type="button"
+              onClick={() => setActiveProject(project)}
+              className="bento-card group flex flex-col overflow-hidden text-left transition-[border-color,transform] duration-150 hover:-translate-y-0.5 hover:border-accent/60 cursor-pointer"
             >
               <div className="aspect-[16/10] w-full overflow-hidden border-b border-border">
                 <DisciplinePreview project={project} />
@@ -322,10 +371,123 @@ export function PortfolioSection({
                   <span className="truncate block">{project.toolsUsed}</span>
                 </div>
               </div>
-            </Link>
+            </button>
           ))}
         </div>
       )}
+
+      {/* Direct Popup Modal for Video / Image Preview */}
+      {activeProject ? (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={activeProject.title}
+          onClick={() => setActiveProject(null)}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-3 backdrop-blur-sm sm:p-6"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="bento-card relative max-h-[92vh] w-full max-w-3xl overflow-y-auto p-5 sm:p-7"
+          >
+            <div className="mb-5 flex items-start justify-between gap-4">
+              <div className="space-y-1.5">
+                <div className="flex flex-wrap items-center gap-2 font-mono text-xs text-muted">
+                  <span>{activeProject.categoryName}</span>
+                  {activeProject.isPractice ? (
+                    <>
+                      <span>/</span>
+                      <span className="text-accent">
+                        {activeProject.practiceLabel || "Practice / Concept"}
+                      </span>
+                    </>
+                  ) : null}
+                </div>
+                <h3 className="font-display text-2xl text-fg sm:text-3xl">
+                  {activeProject.title}
+                </h3>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setActiveProject(null)}
+                aria-label="Close project popup"
+                className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-border bg-bg text-fg transition-colors duration-150 hover:border-accent hover:text-accent cursor-pointer"
+              >
+                <X className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
+              </button>
+            </div>
+
+            {/* Video or Full Image */}
+            {activeProject.youtubeUrl && extractYouTubeId(activeProject.youtubeUrl) ? (
+              <div className="mb-6">
+                <YouTubeFacade
+                  url={activeProject.youtubeUrl}
+                  title={activeProject.title}
+                  aspectRatio={activeProject.format === "9:16" ? "9:16" : "16:9"}
+                  duration={activeProject.duration}
+                />
+              </div>
+            ) : activeProject.coverUrl ? (
+              <div className="mb-6 overflow-hidden rounded-xl border border-border bg-bg">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={activeProject.coverUrl}
+                  alt={activeProject.coverAlt || activeProject.title}
+                  className="max-h-[65vh] w-full object-contain"
+                />
+              </div>
+            ) : null}
+
+            {activeProject.summary ? (
+              <p className="mb-5 text-sm leading-relaxed text-fg-secondary">
+                {activeProject.summary}
+              </p>
+            ) : null}
+
+            {activeProject.problem || activeProject.solution || activeProject.result ? (
+              <div className="mb-5 grid gap-3 sm:grid-cols-3">
+                {activeProject.problem ? (
+                  <div className="rounded-xl border border-border bg-bg p-4">
+                    <p className="font-mono text-[11px] text-muted">Problem</p>
+                    <p className="mt-1.5 text-xs leading-relaxed text-fg-secondary">
+                      {activeProject.problem}
+                    </p>
+                  </div>
+                ) : null}
+                {activeProject.solution ? (
+                  <div className="rounded-xl border border-border bg-bg p-4">
+                    <p className="font-mono text-[11px] text-muted">Solution</p>
+                    <p className="mt-1.5 text-xs leading-relaxed text-fg-secondary">
+                      {activeProject.solution}
+                    </p>
+                  </div>
+                ) : null}
+                {activeProject.result ? (
+                  <div className="rounded-xl border border-border bg-bg p-4">
+                    <p className="font-mono text-[11px] text-muted">Result</p>
+                    <p className="mt-1.5 text-xs leading-relaxed text-fg-secondary">
+                      {activeProject.result}
+                    </p>
+                  </div>
+                ) : null}
+              </div>
+            ) : null}
+
+            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4 text-xs text-muted">
+              <span>Tools: {activeProject.toolsUsed || "—"}</span>
+              <div className="flex items-center gap-3">
+                <Link
+                  href={`/work/${activeProject.slug}`}
+                  className="inline-flex items-center gap-1 text-xs text-accent hover:underline"
+                >
+                  Open full case study
+                  <ArrowUpRight className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden="true" />
+                </Link>
+              </div>
+            </div>
+          </div>
+        </div>
+      ) : null}
     </section>
   );
 }

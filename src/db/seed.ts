@@ -367,7 +367,7 @@ async function seed() {
         problem: p.problem,
         solution: p.solution,
         result: p.result,
-        coverUrl: "",
+        coverUrl: p.categorySlug === "graphic-design" ? "/demo-design.svg" : p.categorySlug === "meta-marketing" ? "/demo-meta.svg" : "",
         coverAlt: `${p.title} placeholder cover`,
         youtubeUrl: (p as { youtubeUrl?: string }).youtubeUrl ?? "",
         beforeImageUrl: "",
