@@ -39,20 +39,17 @@ export async function generateMetadata(): Promise<Metadata> {
       .select({
         siteName: siteSettings.siteName,
         headline: siteSettings.headline,
-        seoTitle: siteSettings.seoTitle,
-        seoDescription: siteSettings.seoDescription,
+        bio: siteSettings.bio,
       })
       .from(siteSettings)
       .where(eq(siteSettings.id, 1));
 
     if (settings) {
-      title =
-        settings.seoTitle.trim() ||
-        (settings.headline.trim()
-          ? `${settings.siteName} — ${settings.headline}`
-          : settings.siteName);
-      if (settings.seoDescription.trim()) {
-        description = settings.seoDescription.trim();
+      title = settings.headline.trim()
+        ? `${settings.siteName} — ${settings.headline}`
+        : settings.siteName;
+      if (settings.bio.trim()) {
+        description = settings.bio.trim().slice(0, 160);
       }
     }
   } catch {

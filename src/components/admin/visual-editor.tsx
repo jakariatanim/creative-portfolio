@@ -716,21 +716,6 @@ export function VisualEditor({ username }: { username: string }) {
                 onChange={(v) => setData({ ...data, settings: { ...data.settings, headline: v } })}
               />
             </div>
-            <div className="sm:col-span-2">
-              <TextField
-                label="SEO title"
-                value={String(data.settings.seoTitle ?? "")}
-                onChange={(v) => setData({ ...data, settings: { ...data.settings, seoTitle: v } })}
-              />
-            </div>
-            <div className="sm:col-span-2">
-              <TextField
-                label="SEO description"
-                multiline
-                value={String(data.settings.seoDescription ?? "")}
-                onChange={(v) => setData({ ...data, settings: { ...data.settings, seoDescription: v } })}
-              />
-            </div>
             <div className="sm:col-span-2 space-y-2">
               <TextField
                 label="CV PDF URL"
