@@ -326,12 +326,12 @@ async function HomeContent() {
                     </div>
                   ) : null}
                   {hero?.cvButtonVisible && settings?.cvUrl ? (
-                    <div className="lg:col-span-12">
+                    <div className="flex justify-center pt-2 lg:col-span-12">
                       <a
                         href={settings.cvUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="bento-btn-secondary inline-flex h-11 items-center gap-2 px-5 text-sm"
+                        className="bento-btn-secondary inline-flex h-11 items-center gap-2 px-6 text-sm"
                       >
                         <Download className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
                         {hero.cvButtonLabel || "Download CV"}

@@ -1,8 +1,10 @@
 import Link from "next/link";
-import { ArrowUpRight } from "lucide-react";
+import { ArrowUpRight, Mail } from "lucide-react";
+import { SocialBrandIcon } from "./social-brand-icon";
 
 interface SocialLinkItem {
   id: number;
+  platform: string;
   label: string;
   url: string;
 }
@@ -34,8 +36,13 @@ export function SiteFooter({
           {publicEmail ? (
             <a
               href={`mailto:${publicEmail}`}
-              className="inline-flex min-h-11 items-center transition-colors duration-150 hover:text-fg md:min-h-0"
+              className="group inline-flex min-h-11 items-center gap-1.5 transition-colors duration-150 hover:text-fg md:min-h-0"
             >
+              <Mail
+                className="h-3.5 w-3.5 text-muted opacity-70 transition-[color,opacity] duration-150 group-hover:text-accent group-hover:opacity-100"
+                strokeWidth={1.5}
+                aria-hidden="true"
+              />
               {publicEmail}
             </a>
           ) : null}
@@ -45,10 +52,11 @@ export function SiteFooter({
               href={link.url}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex min-h-11 items-center gap-1 transition-colors duration-150 hover:text-fg md:min-h-0"
+              className="group inline-flex min-h-11 items-center gap-1.5 transition-colors duration-150 hover:text-fg md:min-h-0"
             >
-              {link.label}
-              <ArrowUpRight className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden="true" />
+              <SocialBrandIcon platform={link.platform} label={link.label} />
+              <span>{link.label}</span>
+              <ArrowUpRight className="h-3.5 w-3.5 opacity-60 transition-opacity duration-150 group-hover:opacity-100" strokeWidth={1.5} aria-hidden="true" />
             </a>
           ))}
           <Link
