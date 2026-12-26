@@ -347,7 +347,6 @@ export function PortfolioSection({
               <div className="flex flex-1 flex-col p-5">
                 <div className="mb-2 flex items-center justify-between gap-2 font-mono text-xs text-muted tabular-nums">
                   <span>{project.categoryName}</span>
-                  <span>{project.duration || project.format}</span>
                 </div>
 
                 <div className="flex items-start justify-between gap-3">
@@ -404,7 +403,11 @@ export function PortfolioSection({
               <YouTubeFacade
                 url={activeProject.youtubeUrl}
                 title={activeProject.title}
-                aspectRatio={activeProject.format === "9:16" ? "9:16" : "16:9"}
+                aspectRatio={
+                  activeProject.format === "9:16" || activeProject.youtubeUrl.includes("/shorts/")
+                    ? "9:16"
+                    : "16:9"
+                }
                 duration={activeProject.duration}
                 autoPlay
               />

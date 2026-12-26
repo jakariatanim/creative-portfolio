@@ -1162,7 +1162,7 @@ export function VisualEditor({ username }: { username: string }) {
                     title: "New Project",
                     summary: "Short project summary",
                     categoryId: data.categories[0]?.id ?? 1,
-                    status: "draft",
+                    status: "published",
                     format: "16:9",
                     isPractice: true,
                     practiceLabel: "Practice / Concept",
@@ -2191,33 +2191,6 @@ export function VisualEditor({ username }: { username: string }) {
               ))}
             </select>
           </div>
-          <div className="grid grid-cols-2 gap-2">
-            <div className="space-y-1.5">
-              <label className="block text-xs text-muted">Status</label>
-              <select
-                value={String(row.status ?? "draft")}
-                onChange={(e) => updateLocalRow("projects", row.id, { status: e.target.value })}
-                className="h-9 w-full rounded-lg border border-border bg-bg px-2 text-xs text-fg"
-              >
-                <option value="draft">Draft</option>
-                <option value="published">Published</option>
-              </select>
-            </div>
-            <div className="space-y-1.5">
-              <label className="block text-xs text-muted">Format</label>
-              <select
-                value={String(row.format ?? "16:9")}
-                onChange={(e) => updateLocalRow("projects", row.id, { format: e.target.value })}
-                className="h-9 w-full rounded-lg border border-border bg-bg px-2 text-xs text-fg"
-              >
-                <option value="16:9">16:9 Video</option>
-                <option value="9:16">9:16 Vertical</option>
-                <option value="gallery">Image / Gallery</option>
-                <option value="campaign">Meta Campaign</option>
-              </select>
-            </div>
-          </div>
-          <TextField label="Duration (for video)" value={String(row.duration ?? "")} placeholder="00:48" onChange={(v) => updateLocalRow("projects", row.id, { duration: v })} />
           <TextField label="Card summary" multiline value={String(row.summary ?? "")} onChange={(v) => updateLocalRow("projects", row.id, { summary: v })} />
           <TextField label="Tools used" value={String(row.toolsUsed ?? "")} onChange={(v) => updateLocalRow("projects", row.id, { toolsUsed: v })} />
           <TextField label="YouTube URL (opens video popup)" value={String(row.youtubeUrl ?? "")} onChange={(v) => updateLocalRow("projects", row.id, { youtubeUrl: v })} />
