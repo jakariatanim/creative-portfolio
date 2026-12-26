@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import Link from "next/link";
 import { ArrowUpRight, LayoutGrid, List, Play, Search, X } from "lucide-react";
 import { extractYouTubeId, getYouTubeThumbnailUrl } from "@/lib/youtube";
 import { YouTubeFacade } from "./youtube-facade";
@@ -376,115 +375,50 @@ export function PortfolioSection({
         </div>
       )}
 
-      {/* Direct Popup Modal for Video / Image Preview */}
+      {/* Media-Only Lightbox Popup (Video or Image only, no text) */}
       {activeProject ? (
         <div
           role="dialog"
           aria-modal="true"
           aria-label={activeProject.title}
           onClick={() => setActiveProject(null)}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-3 backdrop-blur-sm sm:p-6"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-3 backdrop-blur-sm sm:p-6"
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="bento-card relative max-h-[92vh] w-full max-w-3xl overflow-y-auto p-5 sm:p-7"
+            className={`relative w-full ${
+              activeProject.youtubeUrl && extractYouTubeId(activeProject.youtubeUrl) && activeProject.format === "9:16"
+                ? "max-w-[360px]"
+                : "max-w-4xl"
+            }`}
           >
-            <div className="mb-5 flex items-start justify-between gap-4">
-              <div className="space-y-1.5">
-                <div className="flex flex-wrap items-center gap-2 font-mono text-xs text-muted">
-                  <span>{activeProject.categoryName}</span>
-                  {activeProject.isPractice ? (
-                    <>
-                      <span>/</span>
-                      <span className="text-accent">
-                        {activeProject.practiceLabel || "Practice / Concept"}
-                      </span>
-                    </>
-                  ) : null}
-                </div>
-                <h3 className="font-display text-2xl text-fg sm:text-3xl">
-                  {activeProject.title}
-                </h3>
-              </div>
+            <button
+              type="button"
+              onClick={() => setActiveProject(null)}
+              aria-label="Close preview"
+              className="absolute -top-12 right-0 inline-flex h-10 w-10 items-center justify-center rounded-full border border-white/20 bg-black/70 text-white transition-colors duration-150 hover:border-accent hover:text-accent cursor-pointer sm:-right-12 sm:top-0"
+            >
+              <X className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
+            </button>
 
-              <button
-                type="button"
-                onClick={() => setActiveProject(null)}
-                aria-label="Close project popup"
-                className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-border bg-bg text-fg transition-colors duration-150 hover:border-accent hover:text-accent cursor-pointer"
-              >
-                <X className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
-              </button>
-            </div>
-
-            {/* Video or Full Image */}
             {activeProject.youtubeUrl && extractYouTubeId(activeProject.youtubeUrl) ? (
-              <div className="mb-6">
-                <YouTubeFacade
-                  url={activeProject.youtubeUrl}
-                  title={activeProject.title}
-                  aspectRatio={activeProject.format === "9:16" ? "9:16" : "16:9"}
-                  duration={activeProject.duration}
-                />
-              </div>
+              <YouTubeFacade
+                url={activeProject.youtubeUrl}
+                title={activeProject.title}
+                aspectRatio={activeProject.format === "9:16" ? "9:16" : "16:9"}
+                duration={activeProject.duration}
+                autoPlay
+              />
             ) : activeProject.coverUrl ? (
-              <div className="mb-6 overflow-hidden rounded-xl border border-border bg-bg">
+              <div className="overflow-hidden rounded-xl border border-white/15 bg-black">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src={activeProject.coverUrl}
                   alt={activeProject.coverAlt || activeProject.title}
-                  className="max-h-[65vh] w-full object-contain"
+                  className="max-h-[85vh] w-full object-contain"
                 />
               </div>
             ) : null}
-
-            {activeProject.summary ? (
-              <p className="mb-5 text-sm leading-relaxed text-fg-secondary">
-                {activeProject.summary}
-              </p>
-            ) : null}
-
-            {activeProject.problem || activeProject.solution || activeProject.result ? (
-              <div className="mb-5 grid gap-3 sm:grid-cols-3">
-                {activeProject.problem ? (
-                  <div className="rounded-xl border border-border bg-bg p-4">
-                    <p className="font-mono text-[11px] text-muted">Problem</p>
-                    <p className="mt-1.5 text-xs leading-relaxed text-fg-secondary">
-                      {activeProject.problem}
-                    </p>
-                  </div>
-                ) : null}
-                {activeProject.solution ? (
-                  <div className="rounded-xl border border-border bg-bg p-4">
-                    <p className="font-mono text-[11px] text-muted">Solution</p>
-                    <p className="mt-1.5 text-xs leading-relaxed text-fg-secondary">
-                      {activeProject.solution}
-                    </p>
-                  </div>
-                ) : null}
-                {activeProject.result ? (
-                  <div className="rounded-xl border border-border bg-bg p-4">
-                    <p className="font-mono text-[11px] text-muted">Result</p>
-                    <p className="mt-1.5 text-xs leading-relaxed text-fg-secondary">
-                      {activeProject.result}
-                    </p>
-                  </div>
-                ) : null}
-              </div>
-            ) : null}
-
-            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4 text-xs text-muted">
-              <span>Tools: {activeProject.toolsUsed || "—"}</span>
-              <div className="flex items-center gap-3">
-                <Link
-                  href={`/work/${activeProject.slug}`}
-                  className="inline-flex items-center gap-1 text-xs text-accent hover:underline"
-                >
-                  Open full case study
-                  <ArrowUpRight className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden="true" />
-                </Link>
-              </div>
-            </div>
           </div>
         </div>
       ) : null}

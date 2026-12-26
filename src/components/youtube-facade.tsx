@@ -13,6 +13,7 @@ interface YouTubeFacadeProps {
   title: string;
   aspectRatio?: "16:9" | "9:16";
   duration?: string;
+  autoPlay?: boolean;
 }
 
 export function YouTubeFacade({
@@ -20,8 +21,9 @@ export function YouTubeFacade({
   title,
   aspectRatio = "16:9",
   duration,
+  autoPlay = false,
 }: YouTubeFacadeProps) {
-  const [loaded, setLoaded] = useState(false);
+  const [loaded, setLoaded] = useState(autoPlay);
   const videoId = extractYouTubeId(url);
   const isVertical = aspectRatio === "9:16";
   const aspectClass = isVertical
@@ -76,7 +78,11 @@ export function YouTubeFacade({
     >
       {loaded ? (
         <iframe
-          src={getYouTubeNoCookieEmbedUrl(videoId)}
+          src={
+            autoPlay
+              ? `${getYouTubeNoCookieEmbedUrl(videoId)}${getYouTubeNoCookieEmbedUrl(videoId).includes("?") ? "&" : "?"}autoplay=1`
+              : getYouTubeNoCookieEmbedUrl(videoId)
+          }
           title={title}
           className="h-full w-full border-0"
           allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
