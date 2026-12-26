@@ -318,17 +318,43 @@ export function VisualEditor({ username }: { username: string }) {
     else setSelected({ kind: tab });
   }
 
+  function computeAutoSeo() {
+    const siteName = String(data.settings.siteName ?? "").trim() || "Portfolio";
+    const serviceNames = data.services
+      .filter((s) => s.isVisible !== false)
+      .map((s) => String(s.title ?? "").trim())
+      .filter(Boolean);
+    const roleSummary =
+      serviceNames.length > 0
+        ? serviceNames.join(", ")
+        : String(data.settings.headline ?? "").trim();
+    const autoSeoTitle = roleSummary ? `${siteName} — ${roleSummary}` : siteName;
+    const rawDesc =
+      String(data.settings.bio ?? "").trim() ||
+      String(data.hero.subheadline ?? "").trim() ||
+      "Freelance portfolio showcasing Video Editing, Graphic Design, and Meta Marketing.";
+    const autoSeoDescription = rawDesc.slice(0, 160);
+    return { autoSeoTitle, autoSeoDescription };
+  }
+
   async function saveSettings() {
     setSaving(true);
     try {
+      const { autoSeoTitle, autoSeoDescription } = computeAutoSeo();
+      const payload = {
+        ...data.settings,
+        seoTitle: autoSeoTitle,
+        seoDescription: autoSeoDescription,
+      };
       const res = await fetch("/api/admin/settings", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(data.settings),
+        body: JSON.stringify(payload),
       });
       const json = (await res.json().catch(() => ({}))) as { error?: string };
       if (res.ok) {
-        setSavedData((prev) => ({ ...prev, settings: { ...data.settings } }));
+        setData((prev) => ({ ...prev, settings: payload }));
+        setSavedData((prev) => ({ ...prev, settings: payload }));
       }
       showToast(res.ok ? "ok" : "err", res.ok ? "Settings saved" : json.error || "Save failed");
     } finally {
@@ -683,6 +709,7 @@ export function VisualEditor({ username }: { username: string }) {
     }
 
     if (activeTab === "settings") {
+      const { autoSeoTitle, autoSeoDescription } = computeAutoSeo();
       return (
         <div className="mx-auto max-w-3xl space-y-5 p-6">
           <div className="space-y-1">
@@ -706,30 +733,26 @@ export function VisualEditor({ username }: { username: string }) {
                 <option value="light">Light (Warm Paper)</option>
               </select>
             </label>
-            <div className="sm:col-span-2">
-              <TextField
-                label="SEO title"
-                value={String(data.settings.seoTitle ?? "")}
-                onChange={(v) => setData({ ...data, settings: { ...data.settings, seoTitle: v } })}
-              />
-            </div>
-            <div className="sm:col-span-2">
-              <TextField
-                label="SEO description"
-                multiline
-                value={String(data.settings.seoDescription ?? "")}
-                onChange={(v) => setData({ ...data, settings: { ...data.settings, seoDescription: v } })}
-              />
+            <div className="sm:col-span-2 rounded-xl border border-border bg-bg p-4 space-y-2">
+              <div className="flex items-center justify-between">
+                <span className="font-mono text-xs text-accent">Automatic SEO Preview</span>
+                <span className="text-[11px] text-muted">Auto-updates from Site name, Services &amp; Bio</span>
+              </div>
+              <p className="text-sm font-medium text-fg">{autoSeoTitle}</p>
+              <p className="text-xs leading-relaxed text-fg-secondary">{autoSeoDescription}</p>
             </div>
             <div className="sm:col-span-2 space-y-2">
               <TextField
-                label="OG share image URL"
+                label="Social share image (og:image URL — optional)"
                 value={String(data.settings.ogImageUrl ?? "")}
                 onChange={(v) => setData({ ...data, settings: { ...data.settings, ogImageUrl: v } })}
               />
+              <p className="text-[11px] text-muted">
+                Shown as the preview thumbnail when your website link is shared on WhatsApp, Facebook, or LinkedIn. Leave empty to use the auto-generated card.
+              </p>
               <UploadButton
                 folder="creative-portfolio/images"
-                label="Upload OG image"
+                label="Upload share image"
                 onUploaded={(url) =>
                   setData((prev) => ({ ...prev, settings: { ...prev.settings, ogImageUrl: url } }))
                 }

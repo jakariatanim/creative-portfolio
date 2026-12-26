@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import { cacheTag } from "next/cache";
 import { Inter, JetBrains_Mono, Space_Grotesk } from "next/font/google";
-import { eq } from "drizzle-orm";
+import { asc, eq } from "drizzle-orm";
 import { db } from "@/db";
-import { siteSettings } from "@/db/schema";
+import { hero, services, siteSettings } from "@/db/schema";
 import "./globals.css";
 
 const spaceGrotesk = Space_Grotesk({
@@ -33,24 +33,41 @@ export async function generateMetadata(): Promise<Metadata> {
   let title = "Creative Portfolio — Video Editing, Graphic Design & Meta Marketing";
   let description =
     "Freelance portfolio showcasing Video Editing, Graphic Design, and Meta Marketing case studies.";
+  let ogImageUrl = "";
 
   try {
-    const [settings] = await db
-      .select({
-        siteName: siteSettings.siteName,
-        headline: siteSettings.headline,
-        bio: siteSettings.bio,
-      })
-      .from(siteSettings)
-      .where(eq(siteSettings.id, 1));
+    const [[settings], [heroRow], serviceRows] = await Promise.all([
+      db
+        .select({
+          siteName: siteSettings.siteName,
+          headline: siteSettings.headline,
+          bio: siteSettings.bio,
+          ogImageUrl: siteSettings.ogImageUrl,
+        })
+        .from(siteSettings)
+        .where(eq(siteSettings.id, 1)),
+      db
+        .select({ subheadline: hero.subheadline })
+        .from(hero)
+        .where(eq(hero.id, 1)),
+      db
+        .select({ title: services.title })
+        .from(services)
+        .where(eq(services.isVisible, true))
+        .orderBy(asc(services.sortOrder)),
+    ]);
 
     if (settings) {
-      title = settings.headline.trim()
-        ? `${settings.siteName} — ${settings.headline}`
-        : settings.siteName;
-      if (settings.bio.trim()) {
-        description = settings.bio.trim().slice(0, 160);
+      const serviceList = serviceRows.map((s) => s.title.trim()).filter(Boolean);
+      const roleSummary =
+        serviceList.length > 0 ? serviceList.join(", ") : settings.headline.trim();
+      title = roleSummary ? `${settings.siteName} — ${roleSummary}` : settings.siteName;
+
+      const rawDesc = settings.bio.trim() || heroRow?.subheadline?.trim() || "";
+      if (rawDesc) {
+        description = rawDesc.slice(0, 160);
       }
+      ogImageUrl = settings.ogImageUrl.trim();
     }
   } catch {
     // Fallback cleanly if DB is unavailable at static build time
@@ -64,11 +81,13 @@ export async function generateMetadata(): Promise<Metadata> {
       title,
       description,
       type: "website",
+      ...(ogImageUrl ? { images: [{ url: ogImageUrl }] } : {}),
     },
     twitter: {
       card: "summary_large_image",
       title,
       description,
+      ...(ogImageUrl ? { images: [ogImageUrl] } : {}),
     },
   };
 }
