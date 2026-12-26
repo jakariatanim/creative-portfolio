@@ -20,6 +20,7 @@ import {
   Navigation,
   Play,
   Plus,
+  RotateCcw,
   Settings,
   Shield,
   Sparkles,
@@ -172,6 +173,7 @@ function ToggleField({
 export function VisualEditor({ username }: { username: string }) {
   const router = useRouter();
   const [data, setData] = useState<EditorState>(EMPTY_STATE);
+  const [savedData, setSavedData] = useState<EditorState>(EMPTY_STATE);
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState<SectionTab>("hero");
   const [selected, setSelected] = useState<SelectedTarget>({ kind: "hero-headline" });
@@ -206,7 +208,7 @@ export function VisualEditor({ username }: { username: string }) {
     const results = await Promise.all(
       endpoints.map((u) => fetch(u).then((r) => (r.ok ? r.json() : {}))),
     );
-    setData({
+    const nextState: EditorState = {
       settings: (results[0] as { item?: Record<string, unknown> }).item ?? {},
       hero: (results[1] as { item?: Record<string, unknown> }).item ?? {},
       sections: (results[2] as { items?: SectionMeta[] }).items ?? [],
@@ -220,7 +222,9 @@ export function VisualEditor({ username }: { username: string }) {
       education: (results[10] as { items?: AnyRow[] }).items ?? [],
       certifications: (results[11] as { items?: AnyRow[] }).items ?? [],
       faqs: (results[12] as { items?: AnyRow[] }).items ?? [],
-    });
+    };
+    setData(nextState);
+    setSavedData(nextState);
     setLoading(false);
   }, []);
 
@@ -260,6 +264,9 @@ export function VisualEditor({ username }: { username: string }) {
         body: JSON.stringify(data.settings),
       });
       const json = (await res.json().catch(() => ({}))) as { error?: string };
+      if (res.ok) {
+        setSavedData((prev) => ({ ...prev, settings: { ...data.settings } }));
+      }
       showToast(res.ok ? "ok" : "err", res.ok ? "Settings saved" : json.error || "Save failed");
     } finally {
       setSaving(false);
@@ -275,6 +282,9 @@ export function VisualEditor({ username }: { username: string }) {
         body: JSON.stringify(data.hero),
       });
       const json = (await res.json().catch(() => ({}))) as { error?: string };
+      if (res.ok) {
+        setSavedData((prev) => ({ ...prev, hero: { ...data.hero } }));
+      }
       showToast(res.ok ? "ok" : "err", res.ok ? "Hero saved" : json.error || "Save failed");
     } finally {
       setSaving(false);
@@ -296,6 +306,12 @@ export function VisualEditor({ username }: { username: string }) {
           isVisible: Boolean(s.isVisible),
         }),
       });
+      if (res.ok) {
+        setSavedData((prev) => ({
+          ...prev,
+          sections: prev.sections.map((x) => (x.key === key ? { ...s } : x)),
+        }));
+      }
       showToast(res.ok ? "ok" : "err", res.ok ? "Section updated" : "Save failed");
     } finally {
       setSaving(false);
@@ -398,6 +414,36 @@ export function VisualEditor({ username }: { username: string }) {
       ...prev,
       sections: prev.sections.map((s) => (s.key === sectionKey ? { ...s, ...patch } : s)),
     }));
+  }
+
+  function resetSettings() {
+    setData((prev) => ({ ...prev, settings: { ...savedData.settings } }));
+    showToast("ok", "Reset to last saved version");
+  }
+
+  function resetHero() {
+    setData((prev) => ({ ...prev, hero: { ...savedData.hero } }));
+    showToast("ok", "Reset to last saved version");
+  }
+
+  function resetSection(sectionKey: string) {
+    const orig = savedData.sections.find((x) => x.key === sectionKey);
+    if (!orig) return;
+    setData((prev) => ({
+      ...prev,
+      sections: prev.sections.map((x) => (x.key === sectionKey ? { ...orig } : x)),
+    }));
+    showToast("ok", "Reset to last saved version");
+  }
+
+  function resetRow(stateKey: keyof EditorState, id: number) {
+    const orig = (savedData[stateKey] as AnyRow[]).find((r) => r.id === id);
+    if (!orig) return;
+    setData((prev) => ({
+      ...prev,
+      [stateKey]: (prev[stateKey] as AnyRow[]).map((r) => (r.id === id ? { ...orig } : r)),
+    }));
+    showToast("ok", "Reset to last saved version");
   }
 
   async function handleLogout() {
@@ -559,7 +605,15 @@ export function VisualEditor({ username }: { username: string }) {
               onChange={(v) => setData({ ...data, settings: { ...data.settings, whatsappEnabled: v } })}
             />
           </div>
-          <div className="flex justify-end">
+          <div className="flex justify-end gap-2">
+            <button
+              type="button"
+              onClick={resetSettings}
+              className="bento-btn-secondary inline-flex h-10 items-center gap-1.5 px-4 text-sm cursor-pointer"
+            >
+              <RotateCcw className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden="true" />
+              Reset
+            </button>
             <button
               type="button"
               onClick={() => void saveSettings()}
@@ -1191,14 +1245,10 @@ export function VisualEditor({ username }: { username: string }) {
             checked={Boolean(s.isVisible)}
             onChange={(v) => updateLocalSection(s.key, { isVisible: v })}
           />
-          <button
-            type="button"
-            onClick={() => void saveSectionMeta(s.key)}
-            disabled={saving}
-            className="bento-btn-primary h-9 w-full text-xs cursor-pointer"
-          >
-            Save section
-          </button>
+          <div className="flex gap-2">
+            <button type="button" onClick={() => resetSection(s.key)} className="bento-btn-secondary inline-flex h-9 items-center justify-center gap-1.5 px-3 text-xs cursor-pointer"><RotateCcw className="h-3.5 w-3.5" strokeWidth={1.5} /> Reset</button>
+            <button type="button" onClick={() => void saveSectionMeta(s.key)} disabled={saving} className="bento-btn-primary h-9 flex-1 text-xs cursor-pointer">Save section</button>
+          </div>
         </div>
       );
     }
@@ -1248,14 +1298,10 @@ export function VisualEditor({ username }: { username: string }) {
               />
             </>
           )}
-          <button
-            type="button"
-            onClick={() => void saveSettings()}
-            disabled={saving}
-            className="bento-btn-primary h-9 w-full text-xs cursor-pointer"
-          >
-            Save changes
-          </button>
+          <div className="flex gap-2">
+            <button type="button" onClick={resetSettings} className="bento-btn-secondary inline-flex h-9 items-center justify-center gap-1.5 px-3 text-xs cursor-pointer"><RotateCcw className="h-3.5 w-3.5" strokeWidth={1.5} /> Reset</button>
+            <button type="button" onClick={() => void saveSettings()} disabled={saving} className="bento-btn-primary h-9 flex-1 text-xs cursor-pointer">Save changes</button>
+          </div>
         </div>
       );
     }
@@ -1278,7 +1324,10 @@ export function VisualEditor({ username }: { username: string }) {
               <ArrowDown className="h-3.5 w-3.5" strokeWidth={1.5} /> Later
             </button>
           </div>
-          <button type="button" onClick={() => void saveRow("nav-items", row)} className="bento-btn-primary h-9 w-full text-xs cursor-pointer">Save link</button>
+          <div className="flex gap-2">
+            <button type="button" onClick={() => resetRow("navItems", row.id)} className="bento-btn-secondary inline-flex h-9 items-center justify-center gap-1.5 px-3 text-xs cursor-pointer"><RotateCcw className="h-3.5 w-3.5" strokeWidth={1.5} /> Reset</button>
+            <button type="button" onClick={() => void saveRow("nav-items", row)} className="bento-btn-primary h-9 flex-1 text-xs cursor-pointer">Save link</button>
+          </div>
           <button type="button" onClick={() => void deleteRow("nav-items", row.id, String(row.label))} className="inline-flex h-8 w-full items-center justify-center gap-1 rounded-lg border border-negative/40 text-xs text-negative cursor-pointer">
             <Trash2 className="h-3.5 w-3.5" strokeWidth={1.5} /> Delete
           </button>
@@ -1329,9 +1378,10 @@ export function VisualEditor({ username }: { username: string }) {
               </div>
             </>
           ) : null}
-          <button type="button" onClick={() => void saveHero()} disabled={saving} className="bento-btn-primary h-9 w-full text-xs cursor-pointer">
-            Save hero
-          </button>
+          <div className="flex gap-2">
+            <button type="button" onClick={resetHero} className="bento-btn-secondary inline-flex h-9 items-center justify-center gap-1.5 px-3 text-xs cursor-pointer"><RotateCcw className="h-3.5 w-3.5" strokeWidth={1.5} /> Reset</button>
+            <button type="button" onClick={() => void saveHero()} disabled={saving} className="bento-btn-primary h-9 flex-1 text-xs cursor-pointer">Save hero</button>
+          </div>
         </div>
       );
     }
@@ -1352,7 +1402,10 @@ export function VisualEditor({ username }: { username: string }) {
             <button type="button" onClick={() => void moveRow("services", data.services, idx, -1)} className="bento-btn-secondary flex h-8 flex-1 items-center justify-center gap-1 text-xs cursor-pointer"><ArrowUp className="h-3.5 w-3.5" strokeWidth={1.5} /> Up</button>
             <button type="button" onClick={() => void moveRow("services", data.services, idx, 1)} className="bento-btn-secondary flex h-8 flex-1 items-center justify-center gap-1 text-xs cursor-pointer"><ArrowDown className="h-3.5 w-3.5" strokeWidth={1.5} /> Down</button>
           </div>
-          <button type="button" onClick={() => void saveRow("services", row)} className="bento-btn-primary h-9 w-full text-xs cursor-pointer">Save service</button>
+          <div className="flex gap-2">
+            <button type="button" onClick={() => resetRow("services", row.id)} className="bento-btn-secondary inline-flex h-9 items-center justify-center gap-1.5 px-3 text-xs cursor-pointer"><RotateCcw className="h-3.5 w-3.5" strokeWidth={1.5} /> Reset</button>
+            <button type="button" onClick={() => void saveRow("services", row)} className="bento-btn-primary h-9 flex-1 text-xs cursor-pointer">Save service</button>
+          </div>
           <button type="button" onClick={() => void deleteRow("services", row.id, String(row.title))} className="inline-flex h-8 w-full items-center justify-center gap-1 rounded-lg border border-negative/40 text-xs text-negative cursor-pointer"><Trash2 className="h-3.5 w-3.5" strokeWidth={1.5} /> Delete</button>
         </div>
       );
@@ -1422,7 +1475,10 @@ export function VisualEditor({ username }: { username: string }) {
             <button type="button" onClick={() => void moveRow("projects", data.projects, idx, -1)} className="bento-btn-secondary flex h-8 flex-1 items-center justify-center gap-1 text-xs cursor-pointer"><ArrowUp className="h-3.5 w-3.5" strokeWidth={1.5} /> Earlier</button>
             <button type="button" onClick={() => void moveRow("projects", data.projects, idx, 1)} className="bento-btn-secondary flex h-8 flex-1 items-center justify-center gap-1 text-xs cursor-pointer"><ArrowDown className="h-3.5 w-3.5" strokeWidth={1.5} /> Later</button>
           </div>
-          <button type="button" onClick={() => void saveRow("projects", row)} className="bento-btn-primary h-9 w-full text-xs cursor-pointer">Save project</button>
+          <div className="flex gap-2">
+            <button type="button" onClick={() => resetRow("projects", row.id)} className="bento-btn-secondary inline-flex h-9 items-center justify-center gap-1.5 px-3 text-xs cursor-pointer"><RotateCcw className="h-3.5 w-3.5" strokeWidth={1.5} /> Reset</button>
+            <button type="button" onClick={() => void saveRow("projects", row)} className="bento-btn-primary h-9 flex-1 text-xs cursor-pointer">Save project</button>
+          </div>
           <button type="button" onClick={() => void deleteRow("projects", row.id, String(row.title))} className="inline-flex h-8 w-full items-center justify-center gap-1 rounded-lg border border-negative/40 text-xs text-negative cursor-pointer"><Trash2 className="h-3.5 w-3.5" strokeWidth={1.5} /> Delete</button>
         </div>
       );
@@ -1442,7 +1498,10 @@ export function VisualEditor({ username }: { username: string }) {
             <button type="button" onClick={() => void moveRow("process-steps", data.processSteps, idx, -1)} className="bento-btn-secondary flex h-8 flex-1 items-center justify-center gap-1 text-xs cursor-pointer"><ArrowUp className="h-3.5 w-3.5" strokeWidth={1.5} /> Up</button>
             <button type="button" onClick={() => void moveRow("process-steps", data.processSteps, idx, 1)} className="bento-btn-secondary flex h-8 flex-1 items-center justify-center gap-1 text-xs cursor-pointer"><ArrowDown className="h-3.5 w-3.5" strokeWidth={1.5} /> Down</button>
           </div>
-          <button type="button" onClick={() => void saveRow("process-steps", row)} className="bento-btn-primary h-9 w-full text-xs cursor-pointer">Save step</button>
+          <div className="flex gap-2">
+            <button type="button" onClick={() => resetRow("processSteps", row.id)} className="bento-btn-secondary inline-flex h-9 items-center justify-center gap-1.5 px-3 text-xs cursor-pointer"><RotateCcw className="h-3.5 w-3.5" strokeWidth={1.5} /> Reset</button>
+            <button type="button" onClick={() => void saveRow("process-steps", row)} className="bento-btn-primary h-9 flex-1 text-xs cursor-pointer">Save step</button>
+          </div>
           <button type="button" onClick={() => void deleteRow("process-steps", row.id, String(row.title))} className="inline-flex h-8 w-full items-center justify-center gap-1 rounded-lg border border-negative/40 text-xs text-negative cursor-pointer"><Trash2 className="h-3.5 w-3.5" strokeWidth={1.5} /> Delete</button>
         </div>
       );
@@ -1454,7 +1513,10 @@ export function VisualEditor({ username }: { username: string }) {
           <p className="font-mono text-xs text-accent">Background / Bio</p>
           <TextField label="Bio" multiline value={String(data.settings.bio ?? "")} onChange={(v) => setData({ ...data, settings: { ...data.settings, bio: v } })} />
           <TextField label="Location" value={String(data.settings.location ?? "")} onChange={(v) => setData({ ...data, settings: { ...data.settings, location: v } })} />
-          <button type="button" onClick={() => void saveSettings()} className="bento-btn-primary h-9 w-full text-xs cursor-pointer">Save bio</button>
+          <div className="flex gap-2">
+            <button type="button" onClick={resetSettings} className="bento-btn-secondary inline-flex h-9 items-center justify-center gap-1.5 px-3 text-xs cursor-pointer"><RotateCcw className="h-3.5 w-3.5" strokeWidth={1.5} /> Reset</button>
+            <button type="button" onClick={() => void saveSettings()} className="bento-btn-primary h-9 flex-1 text-xs cursor-pointer">Save bio</button>
+          </div>
         </div>
       );
     }
@@ -1509,7 +1571,10 @@ export function VisualEditor({ username }: { username: string }) {
             </>
           ) : null}
           <ToggleField label="Visible" checked={Boolean(row.isVisible)} onChange={(v) => updateLocalRow(cfg.stateKey, row.id, { isVisible: v })} />
-          <button type="button" onClick={() => void saveRow(cfg.resource, row)} className="bento-btn-primary h-9 w-full text-xs cursor-pointer">Save</button>
+          <div className="flex gap-2">
+            <button type="button" onClick={() => resetRow(cfg.stateKey, row.id)} className="bento-btn-secondary inline-flex h-9 items-center justify-center gap-1.5 px-3 text-xs cursor-pointer"><RotateCcw className="h-3.5 w-3.5" strokeWidth={1.5} /> Reset</button>
+            <button type="button" onClick={() => void saveRow(cfg.resource, row)} className="bento-btn-primary h-9 flex-1 text-xs cursor-pointer">Save</button>
+          </div>
           <button type="button" onClick={() => void deleteRow(cfg.resource, row.id, String(row[cfg.labelField]))} className="inline-flex h-8 w-full items-center justify-center gap-1 rounded-lg border border-negative/40 text-xs text-negative cursor-pointer"><Trash2 className="h-3.5 w-3.5" strokeWidth={1.5} /> Delete</button>
         </div>
       );
