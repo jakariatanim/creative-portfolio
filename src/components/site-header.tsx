@@ -44,7 +44,8 @@ export function SiteHeader({
       <div className="studio-container flex h-full items-center justify-between gap-4">
         <Link
           href="/"
-          className="inline-flex items-center gap-2.5 font-display text-base font-medium tracking-[-0.02em] text-fg whitespace-nowrap"
+          aria-label={logoText}
+          className="inline-flex items-center gap-2.5 font-display text-base font-medium tracking-[-0.02em] text-fg whitespace-nowrap transition-opacity duration-150 hover:opacity-85"
         >
           {logoUrl ? (
             /* eslint-disable-next-line @next/next/no-img-element */
@@ -53,8 +54,9 @@ export function SiteHeader({
               alt={logoText}
               className="h-8 w-auto max-w-[140px] rounded-md object-contain"
             />
-          ) : null}
-          <span>{logoText}</span>
+          ) : (
+            <span>{logoText}</span>
+          )}
         </Link>
 
         {/* Desktop navigation */}

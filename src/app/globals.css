@@ -118,11 +118,13 @@ h3, h4 {
   border: 1px solid transparent;
   border-radius: 8px;
   font-weight: 500;
-  transition: opacity 150ms var(--ease-studio), transform 120ms var(--ease-studio);
+  transition: background-color 150ms var(--ease-studio), color 150ms var(--ease-studio), transform 120ms var(--ease-studio);
 }
 
 .bento-btn-primary:hover {
-  opacity: 0.9;
+  background-color: var(--accent);
+  color: var(--accent-fg);
+  transform: translateY(-1px);
 }
 
 .bento-btn-primary:active {
@@ -136,11 +138,14 @@ h3, h4 {
   border: 1px solid var(--border-strong);
   border-radius: 8px;
   font-weight: 500;
-  transition: background-color 150ms var(--ease-studio), border-color 150ms var(--ease-studio), transform 120ms var(--ease-studio);
+  transition: background-color 150ms var(--ease-studio), border-color 150ms var(--ease-studio), color 150ms var(--ease-studio), transform 120ms var(--ease-studio);
 }
 
 .bento-btn-secondary:hover {
   background-color: var(--surface-2);
+  border-color: var(--accent);
+  color: var(--fg);
+  transform: translateY(-1px);
 }
 
 .bento-btn-secondary:active {
