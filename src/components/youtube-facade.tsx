@@ -23,37 +23,56 @@ export function YouTubeFacade({
 }: YouTubeFacadeProps) {
   const [loaded, setLoaded] = useState(false);
   const videoId = extractYouTubeId(url);
-  const aspectClass =
-    aspectRatio === "9:16"
-      ? "aspect-[9/16] max-w-[340px] mx-auto"
-      : "aspect-video w-full";
+  const isVertical = aspectRatio === "9:16";
+  const aspectClass = isVertical
+    ? "aspect-[9/16] max-w-[320px] mx-auto w-full"
+    : "aspect-video w-full";
 
   if (!videoId) {
     return (
       <div
-        className={`${aspectClass} flex flex-col items-center justify-center gap-3 rounded-[14px] border-2 border-dashed border-border bg-accent-soft/60 p-6 text-center`}
+        className={`${aspectClass} relative flex flex-col justify-between overflow-hidden rounded-xl border border-border bg-bg p-5`}
       >
-        <span className="flex h-12 w-12 items-center justify-center rounded-full bg-accent text-accent-fg">
-          <Play className="h-5 w-5 fill-current" aria-hidden="true" />
-        </span>
-        <div className="space-y-1">
-          <p className="font-display text-sm font-bold text-fg">{title}</p>
-          <p className="text-xs text-muted">
-            YouTube Unlisted facade ({aspectRatio}) — add link in /admin
+        {/* Top frame meta */}
+        <div className="flex items-center justify-between font-mono text-[11px] text-muted tabular-nums">
+          <span>{aspectRatio}</span>
+          <span>{duration || "01:15"}</span>
+        </div>
+
+        {/* Center quiet play mark */}
+        <div className="flex flex-col items-center gap-3 text-center">
+          <span className="flex h-12 w-12 items-center justify-center rounded-full border border-border-strong bg-surface text-fg">
+            <Play className="h-4 w-4 ml-0.5" strokeWidth={1.5} aria-hidden="true" />
+          </span>
+          <p className="font-display text-sm font-medium text-fg">
+            {title.includes("/admin") ? "Selected reel preview" : title}
           </p>
         </div>
-        {duration ? (
-          <span className="rounded-full border border-border bg-surface px-2.5 py-0.5 text-[11px] font-semibold text-muted">
-            {duration}
-          </span>
-        ) : null}
+
+        {/* Minimalist NLE timeline strip */}
+        <div className="space-y-2" aria-hidden="true">
+          <div className="relative h-1.5 w-full overflow-hidden rounded-sm bg-surface-2">
+            <div className="h-full w-2/5 bg-accent/80" />
+            <span className="absolute top-0 bottom-0 left-[40%] w-px bg-fg" />
+          </div>
+          <div className="grid grid-cols-12 gap-1">
+            <div className="col-span-4 h-2.5 rounded-[3px] bg-surface-2 border border-border" />
+            <div className="col-span-3 h-2.5 rounded-[3px] bg-accent-soft border border-accent/25" />
+            <div className="col-span-5 h-2.5 rounded-[3px] bg-surface-2 border border-border" />
+          </div>
+          <div className="grid grid-cols-12 gap-1">
+            <div className="col-span-6 h-1.5 rounded-[2px] bg-surface border border-border" />
+            <div className="col-span-4 h-1.5 rounded-[2px] bg-surface border border-border" />
+            <div className="col-span-2 h-1.5 rounded-[2px] bg-surface border border-border" />
+          </div>
+        </div>
       </div>
     );
   }
 
   return (
     <div
-      className={`${aspectClass} relative overflow-hidden rounded-[14px] border-2 border-border bg-surface-2`}
+      className={`${aspectClass} relative overflow-hidden rounded-xl border border-border bg-surface-2`}
     >
       {loaded ? (
         <iframe
@@ -76,15 +95,15 @@ export function YouTubeFacade({
           <img
             src={getYouTubeThumbnailUrl(videoId)}
             alt={title}
-            className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
+            className="h-full w-full object-cover transition-opacity duration-200 group-hover:opacity-90"
             loading="lazy"
           />
-          <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-black/40 transition-colors group-hover:bg-black/50">
-            <span className="flex h-14 w-14 items-center justify-center rounded-full bg-accent text-accent-fg shadow-lg transition-transform group-hover:scale-105">
-              <Play className="h-6 w-6 fill-current ml-0.5" aria-hidden="true" />
+          <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-black/35 transition-colors duration-200 group-hover:bg-black/45">
+            <span className="flex h-12 w-12 items-center justify-center rounded-full bg-fg text-bg">
+              <Play className="h-4 w-4 fill-current ml-0.5" aria-hidden="true" />
             </span>
             {duration ? (
-              <span className="rounded-full bg-black/75 px-2.5 py-0.5 text-xs font-semibold text-white">
+              <span className="rounded-md bg-black/70 px-2 py-0.5 font-mono text-[11px] text-white tabular-nums">
                 {duration}
               </span>
             ) : null}

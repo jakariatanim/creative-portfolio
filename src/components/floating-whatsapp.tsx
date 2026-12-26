@@ -15,9 +15,9 @@ export function FloatingWhatsApp({ number, enabled }: FloatingWhatsAppProps) {
       target="_blank"
       rel="noopener noreferrer"
       aria-label="Chat on WhatsApp"
-      className="fixed bottom-5 right-5 z-40 inline-flex h-12 items-center gap-2 rounded-full border-2 border-border bg-accent px-4 text-sm font-bold text-accent-fg shadow-[4px_4px_0_rgba(0,0,0,0.35)] transition-transform hover:-translate-y-0.5"
+      className="fixed bottom-5 right-5 z-40 inline-flex h-11 items-center gap-2 rounded-full border border-border-strong bg-surface px-4 text-sm text-fg transition-colors duration-150 hover:bg-surface-2"
     >
-      <MessageCircle className="h-5 w-5" aria-hidden="true" />
+      <MessageCircle className="h-4 w-4 text-accent" strokeWidth={1.5} aria-hidden="true" />
       <span className="hidden sm:inline">WhatsApp</span>
     </a>
   );

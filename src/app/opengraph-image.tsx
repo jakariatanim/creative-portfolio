@@ -1,4 +1,7 @@
 import { ImageResponse } from "next/og";
+import { eq } from "drizzle-orm";
+import { db } from "@/db";
+import { siteSettings } from "@/db/schema";
 
 export const size = {
   width: 1200,
@@ -6,7 +9,24 @@ export const size = {
 };
 export const contentType = "image/png";
 
-export default function OpenGraphImage() {
+export default async function OpenGraphImage() {
+  let siteName = "Creative Portfolio";
+  let headline = "Video Editing, Graphic Design & Meta Marketing";
+
+  try {
+    const [settings] = await db
+      .select({
+        siteName: siteSettings.siteName,
+        headline: siteSettings.headline,
+      })
+      .from(siteSettings)
+      .where(eq(siteSettings.id, 1));
+    if (settings?.siteName) siteName = settings.siteName;
+    if (settings?.headline) headline = settings.headline;
+  } catch {
+    // Fallback cleanly if DB is unavailable at static build time
+  }
+
   return new ImageResponse(
     (
       <div
@@ -18,38 +38,34 @@ export default function OpenGraphImage() {
           justifyContent: "space-between",
           backgroundColor: "#141b24",
           color: "#f4f7fa",
-          padding: "64px",
-          border: "8px solid #334155",
+          padding: "72px",
+          border: "1px solid rgba(244,247,250,0.12)",
         }}
       >
         <div
           style={{
             display: "flex",
             alignItems: "center",
-            gap: "12px",
-            backgroundColor: "#fde047",
-            color: "#111111",
-            padding: "10px 22px",
-            borderRadius: "999px",
-            fontSize: "24px",
-            fontWeight: 700,
+            gap: "10px",
+            color: "#8a99ad",
+            fontSize: "22px",
             alignSelf: "flex-start",
           }}
         >
-          Freelance Creative Portfolio
+          Selected portfolio
         </div>
 
         <div style={{ display: "flex", flexDirection: "column", gap: "18px" }}>
-          <div style={{ fontSize: "72px", fontWeight: 800, lineHeight: 1.05 }}>
-            Jakaria Tanim
+          <div style={{ fontSize: "76px", fontWeight: 500, lineHeight: 1.05, letterSpacing: "-0.03em" }}>
+            {siteName}
           </div>
-          <div style={{ fontSize: "34px", color: "#2dd4bf", fontWeight: 600 }}>
-            Video Editor, Graphic Designer &amp; Meta Marketer
+          <div style={{ fontSize: "32px", color: "#2dd4bf", fontWeight: 400 }}>
+            {headline}
           </div>
         </div>
 
-        <div style={{ fontSize: "24px", color: "#a9b6c7" }}>
-          Video Editing (Lead) · Graphic Design · Meta Marketing
+        <div style={{ fontSize: "20px", color: "#8a99ad" }}>
+          Video Editing · Graphic Design · Meta Marketing
         </div>
       </div>
     ),

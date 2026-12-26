@@ -46,12 +46,12 @@ export function ThemeToggle() {
       onClick={toggleTheme}
       aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
       aria-pressed={theme === "light"}
-      className="inline-flex h-10 w-10 items-center justify-center rounded-[10px] border-2 border-border bg-surface text-fg transition-colors hover:bg-surface-2 cursor-pointer"
+      className="inline-flex h-11 w-11 md:h-9 md:w-9 items-center justify-center rounded-lg border border-border bg-surface text-fg-secondary transition-colors duration-150 hover:bg-surface-2 hover:text-fg cursor-pointer"
     >
       {theme === "light" ? (
-        <Moon className="h-4 w-4" aria-hidden="true" />
+        <Moon className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
       ) : (
-        <Sun className="h-4 w-4" aria-hidden="true" />
+        <Sun className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
       )}
     </button>
   );

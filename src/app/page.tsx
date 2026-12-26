@@ -1,14 +1,7 @@
 import { Suspense, type ReactNode } from "react";
 import { connection } from "next/server";
 import Link from "next/link";
-import {
-  ArrowUpRight,
-  Award,
-  Download,
-  GraduationCap,
-  Mail,
-  Wrench,
-} from "lucide-react";
+import { ArrowUpRight, Download } from "lucide-react";
 import { getPublicHomeData } from "@/lib/public-data";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
@@ -18,15 +11,18 @@ import { FaqAccordion } from "@/components/faq-accordion";
 import { FloatingWhatsApp } from "@/components/floating-whatsapp";
 import { ContactForm } from "@/components/contact-form";
 
+function stripTrailingPeriod(text: string): string {
+  return text.trim().replace(/\.$/, "");
+}
+
 async function HomeContent() {
   await connection();
   const data = await getPublicHomeData();
   const { settings, hero, sections } = data;
 
-  const siteName = settings?.siteName ?? "Jakaria Tanim";
+  const siteName = settings?.siteName ?? "Portfolio";
   const publicEmail = settings?.publicEmail ?? "";
 
-  // Group skills by groupLabel for clean bento cards
   const skillGroups = new Map<string, typeof data.skills>();
   for (const skill of data.skills) {
     const key = skill.groupLabel || "Tools";
@@ -35,16 +31,16 @@ async function HomeContent() {
     skillGroups.set(key, list);
   }
 
-  // Build section renderers keyed by PLAN §3 keys (empty & hidden sections do not render)
-  const sectionRenderers: Record<string, (meta: { heading: string; subheading: string }) => ReactNode> = {
+  const sectionRenderers: Record<
+    string,
+    (meta: { heading: string; subheading: string }) => ReactNode
+  > = {
     client_logos: ({ heading }) => {
       if (data.clientLogos.length === 0) return null;
       return (
-        <section id="clients" className="scroll-mt-24 py-8">
-          <p className="mb-4 text-center text-xs font-bold uppercase tracking-widest text-muted">
-            {heading}
-          </p>
-          <div className="flex flex-wrap items-center justify-center gap-6">
+        <section id="clients" className="scroll-mt-20 border-t border-border py-10">
+          <p className="mb-5 text-xs text-muted">{heading}</p>
+          <div className="flex flex-wrap items-center gap-6">
             {data.clientLogos.map((logo) => (
               <div
                 key={logo.id}
@@ -54,7 +50,7 @@ async function HomeContent() {
                 <img
                   src={logo.logoUrl}
                   alt={logo.name}
-                  className="h-7 w-auto object-contain"
+                  className="h-6 w-auto object-contain opacity-85"
                   loading="lazy"
                 />
               </div>
@@ -67,34 +63,51 @@ async function HomeContent() {
     services: ({ heading, subheading }) => {
       if (data.services.length === 0) return null;
       return (
-        <section id="services" className="scroll-mt-24 py-12 sm:py-16">
-          <div className="mb-7">
-            <h2 className="font-display text-3xl font-bold text-fg sm:text-4xl">
-              {heading}
-            </h2>
+        <section id="services" className="studio-section scroll-mt-20 border-t border-border">
+          <div className="mb-8 flex flex-col gap-2 md:flex-row md:items-end md:justify-between">
+            <h2 className="font-display text-3xl text-fg sm:text-4xl">{heading}</h2>
             {subheading ? (
-              <p className="mt-2 max-w-[60ch] text-sm text-muted">{subheading}</p>
+              <p className="max-w-[46ch] text-sm text-muted">
+                {stripTrailingPeriod(subheading)}
+              </p>
             ) : null}
           </div>
-          <div className="grid gap-5 md:grid-cols-3">
-            {data.services.map((service) => (
-              <article
-                key={service.id}
-                className={`bento-card flex flex-col p-6 ${
-                  service.isLead ? "md:col-span-2 bg-accent-soft/60" : ""
-                }`}
-              >
-                <span className="mb-3 inline-flex w-fit rounded-full bg-accent-soft px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-accent border border-accent/30">
-                  {service.isLead ? "Lead Service" : "Highlighted"}
-                </span>
-                <h3 className="font-display text-2xl font-bold text-fg">
-                  {service.title}
-                </h3>
-                <p className="mt-2 text-sm text-muted">
-                  {service.shortDescription || service.description}
-                </p>
-              </article>
-            ))}
+
+          {/* Asymmetric bento: lead discipline gets wider focus */}
+          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-12">
+            {data.services.map((service, idx) => {
+              const isLead = service.isLead;
+              const colClass = isLead
+                ? "md:col-span-2 lg:col-span-6"
+                : "md:col-span-1 lg:col-span-3";
+              return (
+                <article
+                  key={service.id}
+                  className={`bento-card flex flex-col justify-between p-6 ${colClass} ${
+                    isLead ? "bg-surface-2/60" : ""
+                  }`}
+                >
+                  <div>
+                    <div className="mb-6 flex items-center justify-between font-mono text-xs text-muted tabular-nums">
+                      <span>{String(idx + 1).padStart(2, "0")}</span>
+                      {isLead ? (
+                        <span className="text-accent">Lead discipline</span>
+                      ) : null}
+                    </div>
+                    <h3
+                      className={`font-display text-fg ${
+                        isLead ? "text-2xl sm:text-3xl" : "text-xl"
+                      }`}
+                    >
+                      {service.title}
+                    </h3>
+                    <p className="mt-2.5 max-w-[48ch] text-sm leading-relaxed text-fg-secondary">
+                      {service.shortDescription || service.description}
+                    </p>
+                  </div>
+                </article>
+              );
+            })}
           </div>
         </section>
       );
@@ -105,7 +118,7 @@ async function HomeContent() {
       return (
         <PortfolioSection
           heading={heading}
-          subheading={subheading}
+          subheading={stripTrailingPeriod(subheading)}
           categories={data.categories}
           projects={data.projects}
         />
@@ -115,25 +128,25 @@ async function HomeContent() {
     process: ({ heading, subheading }) => {
       if (data.processSteps.length === 0) return null;
       return (
-        <section id="process" className="scroll-mt-24 py-12 sm:py-16">
-          <div className="mb-7">
-            <h2 className="font-display text-3xl font-bold text-fg sm:text-4xl">
-              {heading}
-            </h2>
+        <section id="process" className="studio-section scroll-mt-20 border-t border-border">
+          <div className="mb-8 flex flex-col gap-2 md:flex-row md:items-end md:justify-between">
+            <h2 className="font-display text-3xl text-fg sm:text-4xl">{heading}</h2>
             {subheading ? (
-              <p className="mt-2 max-w-[60ch] text-sm text-muted">{subheading}</p>
+              <p className="max-w-[46ch] text-sm text-muted">
+                {stripTrailingPeriod(subheading)}
+              </p>
             ) : null}
           </div>
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid gap-px overflow-hidden rounded-2xl border border-border bg-border sm:grid-cols-2 lg:grid-cols-4">
             {data.processSteps.map((step) => (
-              <article key={step.id} className="bento-card-sm p-5">
-                <span className="font-display text-2xl font-bold text-accent">
+              <article key={step.id} className="bg-surface p-6">
+                <span className="font-mono text-xs text-accent tabular-nums">
                   {step.stepNumber}
                 </span>
-                <h3 className="mt-2 font-display text-lg font-bold text-fg">
-                  {step.title}
-                </h3>
-                <p className="mt-1.5 text-sm text-muted">{step.description}</p>
+                <h3 className="mt-4 font-display text-lg text-fg">{step.title}</h3>
+                <p className="mt-2 text-sm leading-relaxed text-fg-secondary">
+                  {step.description}
+                </p>
               </article>
             ))}
           </div>
@@ -144,21 +157,21 @@ async function HomeContent() {
     testimonials: ({ heading, subheading }) => {
       if (data.testimonials.length === 0) return null;
       return (
-        <section id="testimonials" className="scroll-mt-24 py-12 sm:py-16">
-          <div className="mb-7">
-            <h2 className="font-display text-3xl font-bold text-fg sm:text-4xl">
-              {heading}
-            </h2>
+        <section id="testimonials" className="studio-section scroll-mt-20 border-t border-border">
+          <div className="mb-8">
+            <h2 className="font-display text-3xl text-fg sm:text-4xl">{heading}</h2>
             {subheading ? (
-              <p className="mt-2 max-w-[60ch] text-sm text-muted">{subheading}</p>
+              <p className="mt-2 max-w-[56ch] text-sm text-muted">
+                {stripTrailingPeriod(subheading)}
+              </p>
             ) : null}
           </div>
-          <div className="grid gap-5 md:grid-cols-2">
+          <div className="grid gap-4 md:grid-cols-2">
             {data.testimonials.map((t) => (
-              <blockquote key={t.id} className="bento-card p-6">
-                <p className="text-base text-fg">&ldquo;{t.quote}&rdquo;</p>
-                <footer className="mt-4 text-sm text-muted">
-                  <strong className="text-fg">{t.authorName}</strong>
+              <blockquote key={t.id} className="bento-card flex flex-col justify-between p-6">
+                <p className="text-base leading-relaxed text-fg">&ldquo;{t.quote}&rdquo;</p>
+                <footer className="mt-5 text-sm text-muted">
+                  <span className="text-fg">{t.authorName}</span>
                   {t.authorRole ? ` — ${t.authorRole}` : ""}
                 </footer>
               </blockquote>
@@ -176,25 +189,25 @@ async function HomeContent() {
       if (!hasBio && !hasSkills && !hasEdu && !hasCerts) return null;
 
       return (
-        <section id="about" className="scroll-mt-24 py-12 sm:py-16">
-          <div className="mb-7">
-            <h2 className="font-display text-3xl font-bold text-fg sm:text-4xl">
-              {heading}
-            </h2>
+        <section id="about" className="studio-section scroll-mt-20 border-t border-border">
+          <div className="mb-8 flex flex-col gap-2 md:flex-row md:items-end md:justify-between">
+            <h2 className="font-display text-3xl text-fg sm:text-4xl">{heading}</h2>
             {subheading ? (
-              <p className="mt-2 max-w-[60ch] text-sm text-muted">{subheading}</p>
+              <p className="max-w-[46ch] text-sm text-muted">
+                {stripTrailingPeriod(subheading)}
+              </p>
             ) : null}
           </div>
 
-          <div className="grid gap-5 lg:grid-cols-12">
+          <div className="grid gap-4 lg:grid-cols-12">
             {hasBio ? (
               <div className="bento-card p-6 lg:col-span-5">
-                <h3 className="font-display text-xl font-bold text-fg">About Me</h3>
-                <p className="mt-3 text-sm leading-relaxed text-muted">
+                <h3 className="font-display text-xl text-fg">Background</h3>
+                <p className="mt-3 text-sm leading-relaxed text-fg-secondary">
                   {settings?.bio}
                 </p>
                 {settings?.location ? (
-                  <p className="mt-4 text-xs font-semibold uppercase tracking-wider text-accent">
+                  <p className="mt-5 font-mono text-xs text-muted">
                     {settings.location}
                   </p>
                 ) : null}
@@ -203,26 +216,16 @@ async function HomeContent() {
 
             {hasSkills ? (
               <div className={`bento-card p-6 ${hasBio ? "lg:col-span-7" : "lg:col-span-12"}`}>
-                <div className="flex items-center gap-2">
-                  <Wrench className="h-4 w-4 text-accent" aria-hidden="true" />
-                  <h3 className="font-display text-xl font-bold text-fg">Tools &amp; Stack</h3>
-                </div>
-                <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                <h3 className="font-display text-xl text-fg">Tools</h3>
+                <div className="mt-4 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
                   {Array.from(skillGroups.entries()).map(([group, list]) => (
-                    <div key={group} className="space-y-2">
-                      <p className="text-xs font-bold uppercase tracking-wider text-muted">
-                        {group}
-                      </p>
-                      <div className="flex flex-wrap gap-1.5">
+                    <div key={group} className="space-y-2.5">
+                      <p className="text-xs text-muted">{group}</p>
+                      <ul className="space-y-1.5 text-sm text-fg-secondary">
                         {list.map((skill) => (
-                          <span
-                            key={skill.id}
-                            className="rounded-lg border border-border bg-bg px-2.5 py-1 text-xs font-medium text-fg"
-                          >
-                            {skill.name}
-                          </span>
+                          <li key={skill.id}>{skill.name}</li>
                         ))}
-                      </div>
+                      </ul>
                     </div>
                   ))}
                 </div>
@@ -230,18 +233,17 @@ async function HomeContent() {
             ) : null}
 
             {hasEdu ? (
-              <div className="bento-card-sm p-6 lg:col-span-6">
-                <div className="flex items-center gap-2">
-                  <GraduationCap className="h-4 w-4 text-accent" aria-hidden="true" />
-                  <h3 className="font-display text-lg font-bold text-fg">Education</h3>
-                </div>
-                <div className="mt-4 space-y-4">
+              <div className="bento-card-sm p-6 md:col-span-1 lg:col-span-6">
+                <h3 className="font-display text-lg text-fg">Education</h3>
+                <div className="mt-4 divide-y divide-border">
                   {data.education.map((edu) => (
-                    <div key={edu.id}>
-                      <p className="font-semibold text-fg">{edu.degree}</p>
-                      <p className="text-sm text-muted">{edu.institution}</p>
+                    <div key={edu.id} className="py-3 first:pt-0 last:pb-0">
+                      <p className="text-sm font-medium text-fg">{edu.degree}</p>
+                      <p className="mt-0.5 text-sm text-muted">{edu.institution}</p>
                       {edu.period ? (
-                        <p className="mt-0.5 text-xs text-accent">{edu.period}</p>
+                        <p className="mt-1 font-mono text-xs text-muted tabular-nums">
+                          {edu.period}
+                        </p>
                       ) : null}
                     </div>
                   ))}
@@ -250,28 +252,29 @@ async function HomeContent() {
             ) : null}
 
             {hasCerts ? (
-              <div className="bento-card-sm p-6 lg:col-span-6">
-                <div className="flex items-center gap-2">
-                  <Award className="h-4 w-4 text-accent" aria-hidden="true" />
-                  <h3 className="font-display text-lg font-bold text-fg">Certifications</h3>
-                </div>
-                <div className="mt-4 space-y-4">
+              <div className="bento-card-sm p-6 md:col-span-1 lg:col-span-6">
+                <h3 className="font-display text-lg text-fg">Certifications</h3>
+                <div className="mt-4 divide-y divide-border">
                   {data.certifications.map((cert) => (
-                    <div key={cert.id}>
-                      <p className="font-semibold text-fg">{cert.title}</p>
-                      <p className="text-sm text-muted">
-                        {cert.issuer}
-                        {cert.issueYear ? ` · ${cert.issueYear}` : ""}
-                      </p>
+                    <div key={cert.id} className="py-3 first:pt-0 last:pb-0">
+                      <div className="flex items-baseline justify-between gap-2">
+                        <p className="text-sm font-medium text-fg">{cert.title}</p>
+                        {cert.issueYear ? (
+                          <span className="shrink-0 font-mono text-xs text-muted tabular-nums">
+                            {cert.issueYear}
+                          </span>
+                        ) : null}
+                      </div>
+                      <p className="mt-0.5 text-sm text-muted">{cert.issuer}</p>
                       {cert.credentialUrl ? (
                         <a
                           href={cert.credentialUrl}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="mt-1 inline-flex items-center gap-1 text-xs font-semibold text-accent hover:underline"
+                          className="mt-1 inline-flex items-center gap-1 text-xs text-accent hover:underline"
                         >
                           View credential
-                          <ArrowUpRight className="h-3 w-3" aria-hidden="true" />
+                          <ArrowUpRight className="h-3 w-3" strokeWidth={1.5} aria-hidden="true" />
                         </a>
                       ) : null}
                     </div>
@@ -287,57 +290,67 @@ async function HomeContent() {
     faq: ({ heading, subheading }) => {
       if (data.faqs.length === 0) return null;
       return (
-        <section id="faq" className="scroll-mt-24 py-12 sm:py-16">
-          <div className="mb-7">
-            <h2 className="font-display text-3xl font-bold text-fg sm:text-4xl">
-              {heading}
-            </h2>
-            {subheading ? (
-              <p className="mt-2 max-w-[60ch] text-sm text-muted">{subheading}</p>
-            ) : null}
+        <section id="faq" className="studio-section scroll-mt-20 border-t border-border">
+          <div className="grid gap-8 lg:grid-cols-12">
+            <div className="lg:col-span-4">
+              <h2 className="font-display text-3xl text-fg sm:text-4xl">{heading}</h2>
+              {subheading ? (
+                <p className="mt-2 max-w-[36ch] text-sm text-muted">
+                  {stripTrailingPeriod(subheading)}
+                </p>
+              ) : null}
+            </div>
+            <div className="lg:col-span-8">
+              <FaqAccordion items={data.faqs} />
+            </div>
           </div>
-          <FaqAccordion items={data.faqs} />
         </section>
       );
     },
 
     contact: ({ heading, subheading }) => {
       return (
-        <section id="contact" className="scroll-mt-24 py-12 pb-20 sm:py-16 sm:pb-24">
-          <div className="bento-card grid gap-6 p-6 sm:p-8 lg:grid-cols-12">
-            <div className="lg:col-span-7">
-              <h2 className="font-display text-3xl font-bold text-fg sm:text-4xl">
-                {heading}
-              </h2>
-              {subheading ? (
-                <p className="mt-3 max-w-[56ch] text-sm text-muted">{subheading}</p>
-              ) : null}
-              <div className="mt-6 flex flex-wrap gap-3">
+        <section id="contact" className="studio-section scroll-mt-20 border-t border-border">
+          <div className="grid gap-8 lg:grid-cols-12">
+            <div className="flex flex-col justify-between gap-6 lg:col-span-5">
+              <div>
+                <h2 className="font-display text-3xl text-fg sm:text-4xl">
+                  {stripTrailingPeriod(heading)}
+                </h2>
+                {subheading ? (
+                  <p className="mt-3 max-w-[44ch] text-sm leading-relaxed text-fg-secondary">
+                    {subheading}
+                  </p>
+                ) : null}
+              </div>
+
+              <div className="space-y-3 border-t border-border pt-6">
                 {publicEmail ? (
                   <a
                     href={`mailto:${publicEmail}`}
-                    className="bento-btn-primary inline-flex items-center gap-2 px-5 py-3 text-sm"
+                    className="block font-display text-lg text-fg transition-colors duration-150 hover:text-accent"
                   >
-                    <Mail className="h-4 w-4" aria-hidden="true" />
                     {publicEmail}
                   </a>
                 ) : null}
-                {data.socialLinks.slice(0, 3).map((link) => (
-                  <a
-                    key={link.id}
-                    href={link.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="bento-btn-secondary inline-flex items-center gap-1.5 px-4 py-3 text-sm"
-                  >
-                    {link.label}
-                    <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
-                  </a>
-                ))}
+                <div className="flex flex-wrap gap-x-5 gap-y-2 text-sm text-muted">
+                  {data.socialLinks.map((link) => (
+                    <a
+                      key={link.id}
+                      href={link.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex min-h-11 items-center gap-1 transition-colors duration-150 hover:text-fg md:min-h-0"
+                    >
+                      {link.label}
+                      <ArrowUpRight className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden="true" />
+                    </a>
+                  ))}
+                </div>
               </div>
             </div>
 
-            <div className="rounded-2xl border-2 border-border bg-bg p-5 lg:col-span-5">
+            <div className="bento-card p-6 sm:p-8 lg:col-span-7">
               <ContactForm services={data.services.map((s) => s.title)} />
             </div>
           </div>
@@ -351,39 +364,39 @@ async function HomeContent() {
       <SiteHeader
         logoText={settings?.logoText || siteName}
         navItems={data.navItems}
-        ctaLabel={settings?.headerCtaLabel || "Hire Me"}
+        ctaLabel={settings?.headerCtaLabel || "Contact"}
         ctaHref={settings?.headerCtaHref || "#contact"}
         ctaVisible={settings?.headerCtaVisible ?? true}
       />
 
-      <main id="main-content" className="mx-auto w-full max-w-[1120px] flex-1 px-4 sm:px-6">
-        {/* Hero */}
+      <main id="main-content" className="studio-container flex-1">
+        {/* Hero — asymmetric studio split */}
         {hero ? (
-          <section className="py-12 sm:py-16 lg:py-20">
-            <div className="grid items-center gap-8 lg:grid-cols-12">
-              <div className={hero.showreelVisible ? "lg:col-span-7" : "lg:col-span-12"}>
+          <section className="studio-enter py-12 sm:py-16 lg:py-24">
+            <div className="grid items-center gap-10 lg:grid-cols-12 lg:gap-12">
+              <div className={hero.showreelVisible ? "lg:col-span-6" : "lg:col-span-9"}>
                 {hero.badgeVisible && hero.badgeText ? (
-                  <span className="mb-5 inline-flex items-center gap-2 rounded-full bg-badge-bg px-3.5 py-1.5 text-xs font-bold text-badge-fg">
-                    <span className="h-2 w-2 rounded-full bg-current" aria-hidden="true" />
-                    {hero.badgeText}
-                  </span>
+                  <p className="mb-5 inline-flex items-center gap-2 text-xs text-muted">
+                    <span className="h-1.5 w-1.5 rounded-full bg-accent" aria-hidden="true" />
+                    <span>{stripTrailingPeriod(hero.badgeText)}</span>
+                  </p>
                 ) : null}
 
-                <h1 className="font-display text-4xl font-bold leading-[1.08] text-fg sm:text-5xl lg:text-[3.5rem]">
-                  {hero.headline}
+                <h1 className="font-display text-[clamp(2.25rem,5vw,3.75rem)] leading-[1.06] text-fg">
+                  {stripTrailingPeriod(hero.headline)}
                 </h1>
 
                 {hero.subheadline ? (
-                  <p className="mt-4 max-w-[56ch] text-base text-muted sm:text-lg">
+                  <p className="mt-5 max-w-[46ch] text-base leading-relaxed text-fg-secondary sm:text-lg">
                     {hero.subheadline}
                   </p>
                 ) : null}
 
-                <div className="mt-7 flex flex-wrap items-center gap-3">
+                <div className="mt-8 flex flex-wrap items-center gap-3">
                   {hero.primaryCtaVisible && hero.primaryCtaLabel ? (
                     <Link
                       href={hero.primaryCtaHref}
-                      className="bento-btn-primary inline-flex items-center justify-center px-5 py-3 text-sm"
+                      className="bento-btn-primary inline-flex h-11 items-center justify-center px-5 text-sm"
                     >
                       {hero.primaryCtaLabel}
                     </Link>
@@ -391,7 +404,7 @@ async function HomeContent() {
                   {hero.secondaryCtaVisible && hero.secondaryCtaLabel ? (
                     <Link
                       href={hero.secondaryCtaHref}
-                      className="bento-btn-secondary inline-flex items-center justify-center px-5 py-3 text-sm"
+                      className="bento-btn-secondary inline-flex h-11 items-center justify-center px-5 text-sm"
                     >
                       {hero.secondaryCtaLabel}
                     </Link>
@@ -401,9 +414,9 @@ async function HomeContent() {
                       href={settings.cvUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1.5 px-3 py-2 text-sm font-semibold text-fg hover:text-accent"
+                      className="inline-flex h-11 items-center gap-1.5 px-3 text-sm text-muted transition-colors duration-150 hover:text-fg"
                     >
-                      <Download className="h-4 w-4" aria-hidden="true" />
+                      <Download className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
                       {hero.cvButtonLabel || "Download CV"}
                     </a>
                   ) : null}
@@ -411,16 +424,18 @@ async function HomeContent() {
               </div>
 
               {hero.showreelVisible ? (
-                <div className="bento-card p-3.5 lg:col-span-5">
+                <div className="bento-card p-3 lg:col-span-6">
                   <YouTubeFacade
                     url={hero.showreelYoutubeUrl}
                     title={hero.showreelTitle || "Showreel"}
                     aspectRatio="16:9"
                     duration={hero.showreelDuration}
                   />
-                  <div className="mt-3 flex items-center justify-between px-1 text-xs text-muted">
-                    <span className="font-semibold text-fg">Lead: Video Editing</span>
-                    <span>{hero.showreelDuration || "16:9"}</span>
+                  <div className="flex items-center justify-between gap-4 px-2 pt-3 pb-1 text-xs text-muted">
+                    <span className="truncate">Video Editing, Graphic Design, Meta Marketing</span>
+                    <span className="shrink-0 font-mono tabular-nums">
+                      {hero.showreelDuration || "01:15"}
+                    </span>
                   </div>
                 </div>
               ) : null}
@@ -428,7 +443,6 @@ async function HomeContent() {
           </section>
         ) : null}
 
-        {/* Dynamic ordered sections (hidden & empty sections do not render) */}
         {sections.map((section) => {
           if (!section.isVisible) return null;
           const render = sectionRenderers[section.key];
@@ -461,7 +475,7 @@ export default function Home() {
     <Suspense
       fallback={
         <div className="flex min-h-screen items-center justify-center bg-bg p-6 text-sm text-muted">
-          Loading portfolio...
+          Loading portfolio
         </div>
       }
     >

@@ -3,54 +3,68 @@
 @theme inline {
   --font-display: var(--font-space-grotesk), system-ui, sans-serif;
   --font-sans: var(--font-inter), system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains-mono), ui-monospace, monospace;
   --color-bg: var(--bg);
   --color-surface: var(--surface);
   --color-surface-2: var(--surface-2);
   --color-fg: var(--fg);
+  --color-fg-secondary: var(--fg-secondary);
   --color-muted: var(--muted);
   --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
   --color-accent: var(--accent);
   --color-accent-fg: var(--accent-fg);
   --color-accent-soft: var(--accent-soft);
-  --color-badge-bg: var(--badge-bg);
-  --color-badge-fg: var(--badge-fg);
+  --color-btn-primary: var(--btn-primary);
+  --color-btn-primary-fg: var(--btn-primary-fg);
+  --color-positive: var(--positive);
+  --color-negative: var(--negative);
 }
 
-/* Default theme: Dark (Deep Slate Blue — High-Contrast Bento) */
+/* Default theme: Dark (Deep Slate editing suite) */
 :root,
 html[data-theme="dark"] {
   --bg: #141b24;
-  --surface: #1c2633;
-  --surface-2: #243040;
+  --surface: #19222d;
+  --surface-2: #202b38;
   --fg: #f4f7fa;
-  --muted: #a9b6c7;
-  --border: #334155;
+  --fg-secondary: #bcc7d4;
+  --muted: #8a99ad;
+  --border: rgba(244, 247, 250, 0.08);
+  --border-strong: rgba(244, 247, 250, 0.16);
   --accent: #2dd4bf;
   --accent-fg: #0b1117;
-  --accent-soft: rgba(45, 212, 191, 0.14);
-  --badge-bg: #fde047;
-  --badge-fg: #111111;
-  --bento-shadow: 4px 4px 0 rgba(51, 65, 85, 0.85);
+  --accent-soft: rgba(45, 212, 191, 0.1);
+  --btn-primary: #f4f7fa;
+  --btn-primary-fg: #141b24;
+  --positive: #4cc38a;
+  --negative: #e5484d;
+  --ease-studio: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-/* Light theme */
+/* Light theme (Warm proofing paper) */
 html[data-theme="light"] {
   --bg: #e6e6de;
-  --surface: #ffffff;
-  --surface-2: #dadad0;
-  --fg: #111111;
-  --muted: #404040;
-  --border: #111111;
+  --surface: #f4f3ed;
+  --surface-2: #dcdcd2;
+  --fg: #141618;
+  --fg-secondary: #3c4043;
+  --muted: #5c6066;
+  --border: rgba(20, 22, 24, 0.1);
+  --border-strong: rgba(20, 22, 24, 0.2);
   --accent: #0f766e;
-  --accent-fg: #ffffff;
-  --accent-soft: #ccfbf1;
-  --badge-bg: #fde047;
-  --badge-fg: #111111;
-  --bento-shadow: 4px 4px 0 #111111;
+  --accent-fg: #f4f3ed;
+  --accent-soft: rgba(15, 118, 110, 0.1);
+  --btn-primary: #141618;
+  --btn-primary-fg: #f4f3ed;
+  --positive: #15803d;
+  --negative: #dc2626;
+  --ease-studio: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 html {
   scroll-behavior: smooth;
+  overflow-x: clip;
 }
 
 body {
@@ -58,59 +72,83 @@ body {
   color: var(--fg);
   font-family: var(--font-inter), system-ui, sans-serif;
   line-height: 1.55;
-  transition: background-color 0.2s ease, color 0.2s ease;
+  overflow-x: clip;
+  transition: background-color 180ms var(--ease-studio), color 180ms var(--ease-studio);
 }
 
 h1, h2, h3, h4 {
   font-family: var(--font-space-grotesk), system-ui, sans-serif;
+  font-weight: 500;
+}
+
+h1 {
   letter-spacing: -0.03em;
+}
+
+h2 {
+  letter-spacing: -0.02em;
+}
+
+h3, h4 {
+  letter-spacing: -0.01em;
 }
 
 :focus-visible {
   outline: 2px solid var(--accent);
-  outline-offset: 3px;
+  outline-offset: 2px;
 }
 
+/* Studio card — calm surface step + 1px hairline, no heavy drop shadows */
 .bento-card {
   background-color: var(--surface);
-  border: 2px solid var(--border);
-  border-radius: 20px;
-  box-shadow: var(--bento-shadow);
+  border: 1px solid var(--border);
+  border-radius: 16px;
 }
 
 .bento-card-sm {
   background-color: var(--surface);
-  border: 2px solid var(--border);
-  border-radius: 16px;
-  box-shadow: var(--bento-shadow);
+  border: 1px solid var(--border);
+  border-radius: 12px;
 }
 
+/* Primary button: calm off-white on dark, crisp ink on light */
 .bento-btn-primary {
-  background-color: var(--accent);
-  color: var(--accent-fg);
-  border: 2px solid var(--accent);
-  border-radius: 10px;
-  font-weight: 600;
-  transition: transform 0.15s ease, opacity 0.15s ease;
+  background-color: var(--btn-primary);
+  color: var(--btn-primary-fg);
+  border: 1px solid transparent;
+  border-radius: 8px;
+  font-weight: 500;
+  transition: opacity 150ms var(--ease-studio), transform 120ms var(--ease-studio);
 }
 
 .bento-btn-primary:hover {
-  transform: translateY(-1px);
-  opacity: 0.94;
+  opacity: 0.9;
 }
 
+.bento-btn-primary:active {
+  transform: scale(0.98);
+}
+
+/* Secondary button: raised hairline surface */
 .bento-btn-secondary {
   background-color: var(--surface);
   color: var(--fg);
-  border: 2px solid var(--border);
-  border-radius: 10px;
-  font-weight: 600;
-  transition: transform 0.15s ease, background-color 0.15s ease;
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  font-weight: 500;
+  transition: background-color 150ms var(--ease-studio), border-color 150ms var(--ease-studio), transform 120ms var(--ease-studio);
 }
 
 .bento-btn-secondary:hover {
-  transform: translateY(-1px);
   background-color: var(--surface-2);
+}
+
+.bento-btn-secondary:active {
+  transform: scale(0.98);
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -120,4 +158,31 @@ h1, h2, h3, h4 {
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
+}
+
+@keyframes studio-enter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.studio-enter {
+  animation: studio-enter 380ms var(--ease-studio) both;
+}
+
+/* Fluid section rhythm across mobile, tablet, desktop */
+.studio-section {
+  padding-block: clamp(3rem, 6vw, 5.5rem);
+}
+
+.studio-container {
+  width: 100%;
+  max-width: 1200px;
+  margin-inline: auto;
+  padding-inline: clamp(1rem, 3vw, 2rem);
 }

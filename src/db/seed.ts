@@ -43,7 +43,7 @@ async function seed() {
       seoDescription:
         "Freelance portfolio showcasing Video Editing (lead), Graphic Design, and Meta Marketing case studies.",
       ogImageUrl: "",
-      footerText: "© Jakaria Tanim — All content editable via /admin.",
+      footerText: "Freelance creative portfolio",
       defaultTheme: "dark",
     })
     .onConflictDoNothing();
@@ -53,15 +53,15 @@ async function seed() {
     .insert(hero)
     .values({
       id: 1,
-      badgeText: "Open for freelance projects",
+      badgeText: "Available for freelance work",
       badgeVisible: true,
-      headline: "Video Editing that holds attention — backed by design & Meta ads.",
+      headline: "Video editing, graphic design and Meta ads for modern brands",
       subheadline:
-        "I help creators and brands turn raw footage, visuals, and ad ideas into mobile-first content designed for retention and clarity.",
+        "I edit retention-focused Reels and YouTube videos, design mobile-first graphics, and structure Meta ad campaigns that stay measurable",
       avatarUrl: "",
       avatarVisible: false,
       showreelYoutubeUrl: "",
-      showreelTitle: "Showreel (Add YouTube Unlisted URL in /admin)",
+      showreelTitle: "Selected reel preview",
       showreelDuration: "01:15",
       showreelVisible: true,
       primaryCtaLabel: "View Selected Work",
@@ -79,12 +79,12 @@ async function seed() {
   const defaultSections = [
     { key: "client_logos", heading: "Brands & Collaborations", subheading: "", sortOrder: 1, isVisible: true },
     { key: "services", heading: "Services", subheading: "Video Editing is my lead service, supported by Graphic Design and Meta Marketing.", sortOrder: 2, isVisible: true },
-    { key: "work", heading: "Selected Work", subheading: "Filter by service or search case studies. Demo projects are clearly labelled Practice / Concept.", sortOrder: 3, isVisible: true },
+    { key: "work", heading: "Selected Work", subheading: "Filter by discipline or search case studies. Sample work is marked Concept", sortOrder: 3, isVisible: true },
     { key: "process", heading: "How I Work", subheading: "A clear, four-step workflow from brief to final delivery.", sortOrder: 4, isVisible: true },
     { key: "testimonials", heading: "Client Feedback", subheading: "", sortOrder: 5, isVisible: true },
-    { key: "about", heading: "About & Tools", subheading: "Tools, education, and certificates — all editable in /admin.", sortOrder: 6, isVisible: true },
+    { key: "about", heading: "About & Tools", subheading: "Background, tools, and credentials", sortOrder: 6, isVisible: true },
     { key: "faq", heading: "FAQ", subheading: "Common questions before starting a project.", sortOrder: 7, isVisible: true },
-    { key: "contact", heading: "Let's Work Together", subheading: "Send a brief and I will reply as soon as possible.", sortOrder: 8, isVisible: true },
+    { key: "contact", heading: "Start a project", subheading: "Share your scope, timeline, or a quick question. I reply by email", sortOrder: 8, isVisible: true },
   ];
   for (const s of defaultSections) {
     await db.insert(sections).values(s).onConflictDoNothing();

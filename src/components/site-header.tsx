@@ -38,11 +38,11 @@ export function SiteHeader({
   }, [menuOpen]);
 
   return (
-    <header className="sticky top-0 z-40 border-b-2 border-border bg-bg/95 backdrop-blur-sm">
-      <div className="mx-auto flex max-w-[1120px] items-center justify-between gap-4 px-4 py-3.5 sm:px-6">
+    <header className="sticky top-0 z-40 h-16 border-b border-border bg-bg/92 backdrop-blur-md">
+      <div className="studio-container flex h-full items-center justify-between gap-4">
         <Link
           href="/"
-          className="font-display text-lg font-bold tracking-tight text-fg whitespace-nowrap"
+          className="font-display text-base font-medium tracking-[-0.02em] text-fg whitespace-nowrap"
         >
           {logoText}
         </Link>
@@ -53,19 +53,19 @@ export function SiteHeader({
             <Link
               key={item.id}
               href={item.href.startsWith("#") ? `/${item.href}` : item.href}
-              className="text-sm font-medium text-muted transition-colors hover:text-fg"
+              className="text-sm text-muted transition-colors duration-150 hover:text-fg"
             >
               {item.label}
             </Link>
           ))}
         </nav>
 
-        <div className="flex items-center gap-2.5">
+        <div className="flex items-center gap-2">
           <ThemeToggle />
           {ctaVisible && ctaLabel ? (
             <Link
               href={ctaHref.startsWith("#") ? `/${ctaHref}` : ctaHref}
-              className="bento-btn-primary hidden px-4 py-2 text-sm sm:inline-flex"
+              className="bento-btn-secondary hidden h-9 items-center px-4 text-sm md:inline-flex"
             >
               {ctaLabel}
             </Link>
@@ -76,12 +76,12 @@ export function SiteHeader({
             aria-expanded={menuOpen}
             aria-controls="mobile-menu"
             aria-label={menuOpen ? "Close menu" : "Open menu"}
-            className="inline-flex h-10 w-10 items-center justify-center rounded-[10px] border-2 border-border bg-surface text-fg md:hidden cursor-pointer"
+            className="inline-flex h-11 w-11 items-center justify-center rounded-lg border border-border bg-surface text-fg md:hidden cursor-pointer"
           >
             {menuOpen ? (
-              <X className="h-5 w-5" aria-hidden="true" />
+              <X className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
             ) : (
-              <Menu className="h-5 w-5" aria-hidden="true" />
+              <Menu className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
             )}
           </button>
         </div>
@@ -92,15 +92,15 @@ export function SiteHeader({
         <nav
           id="mobile-menu"
           aria-label="Mobile"
-          className="border-t-2 border-border bg-surface px-4 py-4 md:hidden"
+          className="border-b border-border bg-surface px-4 py-4 md:hidden"
         >
-          <div className="mx-auto flex max-w-[1120px] flex-col gap-2">
+          <div className="mx-auto flex max-w-[1200px] flex-col gap-1">
             {navItems.map((item) => (
               <Link
                 key={item.id}
                 href={item.href.startsWith("#") ? `/${item.href}` : item.href}
                 onClick={() => setMenuOpen(false)}
-                className="rounded-lg px-3 py-2 text-sm font-medium text-fg hover:bg-surface-2"
+                className="flex min-h-11 items-center rounded-lg px-3 text-sm text-fg transition-colors duration-150 hover:bg-surface-2"
               >
                 {item.label}
               </Link>
@@ -109,7 +109,7 @@ export function SiteHeader({
               <Link
                 href={ctaHref.startsWith("#") ? `/${ctaHref}` : ctaHref}
                 onClick={() => setMenuOpen(false)}
-                className="bento-btn-primary mt-2 px-4 py-2.5 text-center text-sm"
+                className="bento-btn-primary mt-2 flex min-h-11 items-center justify-center px-4 text-sm"
               >
                 {ctaLabel}
               </Link>
