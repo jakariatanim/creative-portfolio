@@ -1,8 +1,9 @@
 "use client";
 
-import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+import { parseHeroFrame, serializeHeroFrame, type HeroImageFrame } from "@/lib/hero-frame";
 import {
   ArrowDown,
   ArrowUp,
@@ -181,6 +182,12 @@ export function VisualEditor({ username }: { username: string }) {
   const [saving, setSaving] = useState(false);
   const [workFilter, setWorkFilter] = useState<string>("all");
   const [newPwd, setNewPwd] = useState({ currentPassword: "", newPassword: "" });
+  const dragRef = useRef<{
+    mode: "pan" | "resize";
+    startX: number;
+    startY: number;
+    orig: HeroImageFrame;
+  } | null>(null);
 
   const showToast = useCallback((kind: "ok" | "err", text: string) => {
     setToast({ kind, text });
@@ -757,34 +764,111 @@ export function VisualEditor({ username }: { username: string }) {
             </div>
 
             <div className="lg:col-span-6">
-              <button
-                type="button"
-                onClick={() => setSelected({ kind: "hero-media" })}
-                className={`block w-full rounded-2xl border border-border bg-bg p-4 text-left cursor-pointer ${
-                  data.hero.showreelVisible === false ? "opacity-40" : ""
-                } ${selectRing(selected.kind === "hero-media")}`}
-              >
-                <div className="flex aspect-video flex-col justify-between rounded-xl border border-border bg-surface p-4">
-                  <div className="flex items-center justify-between font-mono text-[11px] text-muted tabular-nums">
-                    <span>16:9</span>
-                    <span>{String(data.hero.showreelDuration || "Hidden")}</span>
+              {(() => {
+                const frame = parseHeroFrame(data.hero.showreelDuration);
+                const imgSrc = String(data.hero.avatarUrl || "/demo-hero.jpg");
+                const updateFrame = (next: HeroImageFrame) => {
+                  setData((prev) => ({
+                    ...prev,
+                    hero: { ...prev.hero, showreelDuration: serializeHeroFrame(next) },
+                  }));
+                };
+
+                return (
+                  <div
+                    role="button"
+                    tabIndex={0}
+                    onClick={() => setSelected({ kind: "hero-media" })}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" || e.key === " ") {
+                        e.preventDefault();
+                        setSelected({ kind: "hero-media" });
+                      }
+                    }}
+                    className={`group relative rounded-2xl border border-border bg-surface p-2 text-left select-none ${
+                      data.hero.showreelVisible === false ? "opacity-40" : ""
+                    } ${selectRing(selected.kind === "hero-media")}`}
+                  >
+                    <div
+                      onPointerDown={(e) => {
+                        e.stopPropagation();
+                        setSelected({ kind: "hero-media" });
+                        (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+                        dragRef.current = {
+                          mode: "pan",
+                          startX: e.clientX,
+                          startY: e.clientY,
+                          orig: frame,
+                        };
+                      }}
+                      onPointerMove={(e) => {
+                        if (!dragRef.current || dragRef.current.mode !== "pan") return;
+                        const dx = e.clientX - dragRef.current.startX;
+                        const dy = e.clientY - dragRef.current.startY;
+                        updateFrame({
+                          ...dragRef.current.orig,
+                          x: dragRef.current.orig.x - dx * 0.25,
+                          y: dragRef.current.orig.y - dy * 0.25,
+                        });
+                      }}
+                      onPointerUp={() => {
+                        dragRef.current = null;
+                      }}
+                      className="relative w-full overflow-hidden rounded-xl border border-border bg-bg cursor-grab active:cursor-grabbing"
+                      style={{ height: `${frame.height}px` }}
+                    >
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={imgSrc}
+                        alt="Hero visual"
+                        draggable={false}
+                        className="h-full w-full object-cover pointer-events-none"
+                        style={{
+                          objectPosition: `${frame.x}% ${frame.y}%`,
+                          transform: `scale(${frame.scale})`,
+                          transformOrigin: `${frame.x}% ${frame.y}%`,
+                        }}
+                      />
+                      <span className="pointer-events-none absolute left-2.5 top-2.5 rounded-md bg-bg/80 px-2 py-1 font-mono text-[10px] text-fg opacity-0 transition-opacity group-hover:opacity-100 tabular-nums">
+                        Drag to move · {frame.x}%, {frame.y}% · {frame.height}px
+                      </span>
+                    </div>
+
+                    {/* Diagonal corner resize handle */}
+                    <button
+                      type="button"
+                      aria-label="Drag corner to resize image height"
+                      onPointerDown={(e) => {
+                        e.stopPropagation();
+                        setSelected({ kind: "hero-media" });
+                        (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+                        dragRef.current = {
+                          mode: "resize",
+                          startX: e.clientX,
+                          startY: e.clientY,
+                          orig: frame,
+                        };
+                      }}
+                      onPointerMove={(e) => {
+                        if (!dragRef.current || dragRef.current.mode !== "resize") return;
+                        const dy = e.clientY - dragRef.current.startY;
+                        const dx = e.clientX - dragRef.current.startX;
+                        const delta = Math.round((dy + dx * 0.35));
+                        updateFrame({
+                          ...dragRef.current.orig,
+                          height: dragRef.current.orig.height + delta,
+                        });
+                      }}
+                      onPointerUp={() => {
+                        dragRef.current = null;
+                      }}
+                      className="absolute right-3 bottom-3 flex h-6 w-6 cursor-nwse-resize items-center justify-center rounded-md border border-border-strong bg-surface text-accent shadow-sm"
+                    >
+                      <span className="h-2.5 w-2.5 border-r-2 border-b-2 border-current" />
+                    </button>
                   </div>
-                  <div className="flex flex-col items-center gap-2 text-center">
-                    <span className="flex h-10 w-10 items-center justify-center rounded-full border border-border-strong bg-bg text-fg">
-                      <Play className="h-4 w-4 ml-0.5" strokeWidth={1.5} aria-hidden="true" />
-                    </span>
-                    <span className="text-xs text-fg">
-                      {String(data.hero.showreelTitle || "Selected reel preview")}
-                    </span>
-                    <span className="text-[11px] text-muted">
-                      {data.hero.showreelYoutubeUrl ? "YouTube linked" : "Click to add YouTube URL or toggle visibility"}
-                    </span>
-                  </div>
-                  <div className="h-1 w-full rounded bg-surface-2">
-                    <div className="h-full w-2/5 rounded bg-accent" />
-                  </div>
-                </div>
-              </button>
+                );
+              })()}
             </div>
           </div>
         </div>
@@ -1366,17 +1450,60 @@ export function VisualEditor({ username }: { username: string }) {
             </>
           ) : null}
           {k === "hero-media" ? (
-            <>
-              <TextField label="Showreel title" value={String(data.hero.showreelTitle ?? "")} onChange={(v) => setData({ ...data, hero: { ...data.hero, showreelTitle: v } })} />
-              <TextField label="YouTube Unlisted URL" value={String(data.hero.showreelYoutubeUrl ?? "")} placeholder="https://youtu.be/..." onChange={(v) => setData({ ...data, hero: { ...data.hero, showreelYoutubeUrl: v } })} />
-              <TextField label="Duration (blank to hide)" value={String(data.hero.showreelDuration ?? "")} placeholder="01:15" onChange={(v) => setData({ ...data, hero: { ...data.hero, showreelDuration: v } })} />
-              <ToggleField label="Show showreel frame" checked={Boolean(data.hero.showreelVisible)} onChange={(v) => setData({ ...data, hero: { ...data.hero, showreelVisible: v } })} />
-              <div className="border-t border-border pt-3 space-y-2">
-                <TextField label="Avatar image URL" value={String(data.hero.avatarUrl ?? "")} onChange={(v) => setData({ ...data, hero: { ...data.hero, avatarUrl: v } })} />
-                <UploadButton folder="creative-portfolio/images" label="Upload avatar" onUploaded={(url) => setData((p) => ({ ...p, hero: { ...p.hero, avatarUrl: url, avatarVisible: true } }))} />
-                <ToggleField label="Show avatar" checked={Boolean(data.hero.avatarVisible)} onChange={(v) => setData({ ...data, hero: { ...data.hero, avatarVisible: v } })} />
-              </div>
-            </>
+            (() => {
+              const frame = parseHeroFrame(data.hero.showreelDuration);
+              const setFrame = (next: HeroImageFrame) =>
+                setData((p) => ({
+                  ...p,
+                  hero: { ...p.hero, showreelDuration: serializeHeroFrame(next) },
+                }));
+              return (
+                <div className="space-y-4">
+                  <div className="space-y-2">
+                    <p className="text-xs text-muted">
+                      Drag the photo on the canvas to position it, or drag the bottom-right corner to resize.
+                    </p>
+                    <UploadButton
+                      folder="creative-portfolio/images"
+                      label="Upload hero image"
+                      onUploaded={(url) =>
+                        setData((p) => ({
+                          ...p,
+                          hero: { ...p.hero, avatarUrl: url, showreelVisible: true },
+                        }))
+                      }
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <div className="flex items-center justify-between text-xs text-muted tabular-nums">
+                      <span>Zoom</span>
+                      <span>{frame.scale.toFixed(2)}x</span>
+                    </div>
+                    <input
+                      type="range"
+                      min={1}
+                      max={2.2}
+                      step={0.05}
+                      value={frame.scale}
+                      onChange={(e) => setFrame({ ...frame, scale: Number(e.target.value) })}
+                      className="w-full accent-accent"
+                    />
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setFrame({ x: 50, y: 50, scale: 1, height: 360 })}
+                    className="bento-btn-secondary h-8 w-full text-xs cursor-pointer"
+                  >
+                    Center &amp; default size
+                  </button>
+                  <ToggleField
+                    label="Show hero image"
+                    checked={Boolean(data.hero.showreelVisible)}
+                    onChange={(v) => setData({ ...data, hero: { ...data.hero, showreelVisible: v } })}
+                  />
+                </div>
+              );
+            })()
           ) : null}
           <div className="flex gap-2">
             <button type="button" onClick={resetHero} className="bento-btn-secondary inline-flex h-9 items-center justify-center gap-1.5 px-3 text-xs cursor-pointer"><RotateCcw className="h-3.5 w-3.5" strokeWidth={1.5} /> Reset</button>

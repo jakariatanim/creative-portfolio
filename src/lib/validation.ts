@@ -53,7 +53,7 @@ export const heroSchema = z.object({
   avatarVisible: z.boolean().default(false),
   showreelYoutubeUrl: optionalUrl.default(""),
   showreelTitle: z.string().trim().max(140).default("Showreel"),
-  showreelDuration: z.string().trim().max(20).default(""),
+  showreelDuration: z.string().trim().max(200).default(""),
   showreelVisible: z.boolean().default(true),
   primaryCtaLabel: z.string().trim().max(60).default(""),
   primaryCtaHref: optionalUrl.default("#work"),

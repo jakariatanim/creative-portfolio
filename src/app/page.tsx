@@ -5,11 +5,11 @@ import { ArrowUpRight, Download } from "lucide-react";
 import { getPublicHomeData } from "@/lib/public-data";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
-import { YouTubeFacade } from "@/components/youtube-facade";
 import { PortfolioSection } from "@/components/portfolio-section";
 import { FaqAccordion } from "@/components/faq-accordion";
 import { FloatingWhatsApp } from "@/components/floating-whatsapp";
 import { ContactForm } from "@/components/contact-form";
+import { parseHeroFrame } from "@/lib/hero-frame";
 
 function stripTrailingPeriod(text: string): string {
   return text.trim().replace(/\.$/, "");
@@ -376,22 +376,7 @@ async function HomeContent() {
           <section className="studio-enter py-12 sm:py-16 lg:py-24">
             <div className="grid items-center gap-10 lg:grid-cols-12 lg:gap-12">
               <div className={hero.showreelVisible ? "lg:col-span-6" : "lg:col-span-9"}>
-                {hero.avatarVisible && hero.avatarUrl ? (
-                  <div className="mb-5 flex items-center gap-3">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={hero.avatarUrl}
-                      alt={siteName}
-                      className="h-12 w-12 rounded-full border border-border object-cover"
-                    />
-                    {hero.badgeVisible && hero.badgeText ? (
-                      <p className="inline-flex items-center gap-2 text-xs text-muted">
-                        <span className="h-1.5 w-1.5 rounded-full bg-accent" aria-hidden="true" />
-                        <span>{stripTrailingPeriod(hero.badgeText)}</span>
-                      </p>
-                    ) : null}
-                  </div>
-                ) : hero.badgeVisible && hero.badgeText ? (
+                {hero.badgeVisible && hero.badgeText ? (
                   <p className="mb-5 inline-flex items-center gap-2 text-xs text-muted">
                     <span className="h-1.5 w-1.5 rounded-full bg-accent" aria-hidden="true" />
                     <span>{stripTrailingPeriod(hero.badgeText)}</span>
@@ -440,19 +425,29 @@ async function HomeContent() {
               </div>
 
               {hero.showreelVisible ? (
-                <div className="bento-card p-3 lg:col-span-6">
-                  <YouTubeFacade
-                    url={hero.showreelYoutubeUrl}
-                    title={hero.showreelTitle || "Showreel"}
-                    aspectRatio="16:9"
-                    duration={hero.showreelDuration}
-                  />
-                  <div className="flex items-center justify-between gap-4 px-2 pt-3 pb-1 text-xs text-muted">
-                    <span className="truncate">Video Editing, Graphic Design, Meta Marketing</span>
-                    <span className="shrink-0 font-mono tabular-nums">
-                      {hero.showreelDuration || "01:15"}
-                    </span>
-                  </div>
+                <div className="bento-card overflow-hidden p-2 lg:col-span-6">
+                  {(() => {
+                    const frame = parseHeroFrame(hero.showreelDuration);
+                    const imgSrc = hero.avatarUrl || "/demo-hero.jpg";
+                    return (
+                      <div
+                        className="relative w-full overflow-hidden rounded-xl border border-border bg-bg"
+                        style={{ height: `clamp(240px, 42vw, ${frame.height}px)` }}
+                      >
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={imgSrc}
+                          alt={siteName}
+                          className="h-full w-full object-cover"
+                          style={{
+                            objectPosition: `${frame.x}% ${frame.y}%`,
+                            transform: `scale(${frame.scale})`,
+                            transformOrigin: `${frame.x}% ${frame.y}%`,
+                          }}
+                        />
+                      </div>
+                    );
+                  })()}
                 </div>
               ) : null}
             </div>
